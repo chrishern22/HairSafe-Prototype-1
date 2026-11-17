@@ -1,0 +1,19 @@
+{
+  "name": "hairsafe-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "HairSafe Express API — Prototype 1 scaffold",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.0.0",
+    "express": "^4.21.0",
+    "helmet": "^8.0.0"
+  }
+}

@@ -1,0 +1,42 @@
+### HairSafe API — VS Code / JetBrains REST Client requests
+### Mirrors tests/smoke.sh; requires the API running on :3000.
+@baseUrl = http://localhost:3000
+@demoUser = 11111111-1111-1111-1111-111111111107
+# @stylistId = paste a stylist_profile_id from GET /api/stylists
+
+### Health
+GET {{baseUrl}}/api/health
+
+### Reference lookup data (quiz labels, filters)
+GET {{baseUrl}}/api/reference
+
+### Stylists — all within 75 mi of Chico
+GET {{baseUrl}}/api/stylists?mode=all
+
+### Stylists — top 3 by rating
+GET {{baseUrl}}/api/stylists?mode=top3
+
+### Top 20 education Q&As
+GET {{baseUrl}}/api/education?top20=1
+
+### Recommendations for a user
+GET {{baseUrl}}/api/recommendations?user_id={{demoUser}}
+
+### Create a review (returns 201)
+POST {{baseUrl}}/api/reviews
+Content-Type: application/json
+
+{
+  "stylist_profile_id": "{{stylistId}}",
+  "star_rating": 5,
+  "comment": "REST client test review.",
+  "user_id": "{{demoUser}}"
+}
+
+### Invalid review (returns 400)
+POST {{baseUrl}}/api/reviews
+Content-Type: application/json
+
+{
+  "stylist_profile_id": "{{stylistId}}"
+}

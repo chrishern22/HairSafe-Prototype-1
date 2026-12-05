@@ -1,0 +1,12 @@
+-- HairSafe — Row Level Security policies (OPTIONAL for Prototype 2).
+-- The API uses the Supabase SERVICE-ROLE key, which bypasses RLS entirely,
+-- so no policies are required for the local dev backend to function.
+--
+-- If you later enable RLS (e.g. when the anon key is exposed to a browser
+-- client), define policies here. Example pattern:
+--
+--   alter table public.review enable row level security;
+--   create policy "reviews are publicly readable"
+--     on public.review for select using (true);
+--   create policy "customers insert own reviews"
+--     on public.review for insert with check (auth.uid() = user_id);

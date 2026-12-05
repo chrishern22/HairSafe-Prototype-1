@@ -22,6 +22,15 @@ app.use(helmet());
 app.use(cors()); // local dev: Vite client on :5173/:5174 calls this API directly
 app.use(express.json());
 
+// Optional shared-secret guard for local dev (matches course starter template).
+// No-op unless API_KEY is set in .env — then every request needs header x-api-key.
+app.use((req, res, next) => {
+  const apiKey = process.env.API_KEY;
+  if (!apiKey) return next();
+  if (req.header('x-api-key') === apiKey) return next();
+  return res.status(401).json({ message: 'Unauthorized: x-api-key missing or invalid' });
+});
+
 // Health check — verifies server + live Supabase connectivity.
 app.get('/api/health', async (req, res) => {
   if (!dbConfigured) {

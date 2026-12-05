@@ -5,9 +5,9 @@ A mobile-first web app that helps people in the Chico area find and book the rig
 ## Repository layout
 
 ```
-/client/     # React app (local dev: Vite) — mobile-first
-/api/        # Express API (local dev: Node)
-/supabase/   # SQL migrations + seeds
+/client/     # React app (local dev: Vite) — mobile-first, mock data (Prototype 2)
+/api/        # Express API (local dev: Node) — wired to Supabase in the backend step
+/db/         # 01_schema.sql + 02_seed.sql — Level 2 schema (15 entities + 7 junctions)
 /docs/       # PRD, site map, task list, workspace rules
 ```
 
@@ -22,14 +22,15 @@ A mobile-first web app that helps people in the Chico area find and book the rig
 
 The original project specification is in [HairSafe__Level_1_Specification.pdf](HairSafe__Level_1_Specification.pdf).
 
-## User roles
+## User roles (Level 2)
 
-- **Customers** — hair quiz, stylist directory, appointments + reminders, reviews, manage/delete their own data (US-01–US-08, US-10).
-- **Hairstylists** — separate login, profile with services/specialties/prices/location/availability/booking link (US-09).
+- **Guests** — browse stylists, read the Q&A, and open booking links without an account (US-07).
+- **Customers** — 15-question hair quiz, recommendations (hairstyles, stylists, products), top-3 + all-stylists directory, saved stylists, appointments + reminders, reviews, manage/delete minimal personal data — email, display name, optional ZIP only (US-01–US-10, US-12).
+- **Hairstylists** — license-verified profile: services, specializations, portfolio photos per specialization, prices, availability, booking/Linktree link; rating monitor (US-11, US-13).
 
-## Out of scope (v1)
+## Out of scope (Level 2)
 
-Payment processing, product recommendations/tracking, hair or scalp diagnosis, in-app messaging, social media integration, push notifications, light/dark theme toggle (fixed luxury black-and-gold theme).
+Payment processing or storing financial data, *selling* products (recommendations are in scope as of Level 2), hair or scalp diagnosis, in-app messaging, social media integration, push notifications, light/dark theme toggle (fixed luxury black-and-gold theme).
 
 ## Tech stack
 

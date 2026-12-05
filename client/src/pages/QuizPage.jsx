@@ -1,14 +1,68 @@
-import QuizForm from '../components/QuizForm.jsx';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { QUIZ_QUESTIONS } from '../data/mock.js';
+import { deriveQuiz } from '../data/recs.js';
+import { useApp } from '../context/AppContext.jsx';
+
+const SECTIONS = [...new Set(QUIZ_QUESTIONS.map((q) => q.section))];
 
 export default function QuizPage() {
+  const [answers, setAnswers] = useState({});
+  const [tried, setTried] = useState(false);
+  const { saveQuiz } = useApp();
+  const navigate = useNavigate();
+
+  const answered = Object.keys(answers).length;
+  const missing = QUIZ_QUESTIONS.filter((q) => !answers[q.id]);
+
+  const submit = (e) => {
+    e.preventDefault();
+    setTried(true);
+    if (missing.length) return;
+    saveQuiz(deriveQuiz(answers));
+    navigate('/recommendations');
+  };
+
   return (
     <>
-      <h1>Hair Quiz</h1>
-      <p className="muted">
-        US-01 — short quiz on hair type and hair issues producing stylist and
-        education recommendations. Placeholder for Prototype 1.
+      <h1 className="page-title">Hair Quiz</h1>
+      <p className="page-sub">
+        US-01 — 15 questions on hair type, concerns, and styling habits. We never ask about
+        budget or products you already own.
       </p>
-      <QuizForm />
+      <div className="quiz-progress">
+        {answered} of {QUIZ_QUESTIONS.length} answered
+        <div className="bar"><div style={{ width: `${(answered / QUIZ_QUESTIONS.length) * 100}%` }} /></div>
+      </div>
+      <form onSubmit={submit} noValidate>
+        {SECTIONS.map((section) => (
+          <section key={section}>
+            <h2>{section}</h2>
+            {QUIZ_QUESTIONS.filter((q) => q.section === section).map((q) => (
+              <div className="field" key={q.id}>
+                <label id={`lbl-${q.id}`}>{q.id.replace('q', '')}. {q.text}</label>
+                <div role="radiogroup" aria-labelledby={`lbl-${q.id}`}>
+                  {q.options.map(([value, label]) => (
+                    <label className="option" key={value} style={tried && !answers[q.id] ? { borderColor: 'var(--danger)' } : undefined}>
+                      <input
+                        type="radio" name={q.id} value={value}
+                        checked={answers[q.id] === value}
+                        onChange={() => setAnswers({ ...answers, [q.id]: value })}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+                {tried && !answers[q.id] && <p className="error">Please choose an answer.</p>}
+              </div>
+            ))}
+          </section>
+        ))}
+        {tried && missing.length > 0 && (
+          <p className="form-note form-note--err">Please answer all 15 questions — {missing.length} remaining (highlighted above).</p>
+        )}
+        <button className="btn" type="submit">Get my recommendations</button>
+      </form>
     </>
   );
 }

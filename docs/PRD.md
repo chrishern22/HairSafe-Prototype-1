@@ -1,3 +1,5 @@
+> **⚠ LEVEL 2 UPDATE (Prototype 2):** This PRD reflects Level 1. The Level 2 Specification supersedes it — US-01–US-13 renumbered (e.g., US-07 is now guest booking), products are now in scope, license numbers + portfolio photos are required on stylist profiles, a 75-mile distance rule applies, a rating monitor (warn → lock) exists, personal data is reduced to email + display name + optional ZIP, and the schema grew to 15 entities + 7 junction tables (see `db/01_schema.sql`). Key renames: Learn = US-06, Appointments = US-08/US-09, Reviews = US-12.
+
 # HairSafe — Product Requirements Document
 
 **Version:** 1.0 (Prototype 1 scaffold)

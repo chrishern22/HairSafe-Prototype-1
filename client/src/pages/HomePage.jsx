@@ -1,27 +1,47 @@
 import { Link } from 'react-router-dom';
+import { useApp } from '../context/AppContext.jsx';
+import StylistCard from '../components/StylistCard.jsx';
+import { rankStylists, DEMO_QUIZ } from '../data/recs.js';
+import { HAIR_TYPES, HAIR_ISSUES, STYLISTS } from '../data/mock.js';
 
 export default function HomePage() {
+  const { role, user, quiz, savedStylistIds } = useApp();
+  const top3 = rankStylists(quiz || DEMO_QUIZ).slice(0, 3);
+  const hairType = HAIR_TYPES.find((t) => t.id === (quiz || DEMO_QUIZ).hairType)?.label;
+
   return (
     <>
-      <h1>HairSafe</h1>
-      <p className="muted">
-        Prototype 1 scaffold — find and book the right local hairstylist in
-        Chico, CA. Each page is a placeholder wired to a spec user story;
-        see README.md and docs/PRD.md.
-      </p>
-      <h2>Customer</h2>
-      <ul>
-        <li><Link to="/quiz">Hair quiz</Link> — recommendations (US-01)</li>
-        <li><Link to="/stylists">Find stylists</Link> — ranked + filters (US-02, US-03)</li>
-        <li><Link to="/learn">Learn</Link> — top-20 Q&amp;A (US-04)</li>
-        <li><Link to="/appointments">Appointments</Link> — calendar + reminders (US-06, US-07)</li>
-        <li><Link to="/account">My information</Link> — view/update/delete (US-08)</li>
-        <li><Link to="/reviews/new">Leave a review</Link> — stars + photos (US-10)</li>
-      </ul>
-      <h2>Hairstylist</h2>
-      <ul>
-        <li><Link to="/stylist/dashboard">Stylist dashboard</Link> — profile + booking link (US-09)</li>
-      </ul>
+      <h1 className="page-title">Home</h1>
+      <div className="hero">
+        <h2>Find the right stylist for your hair — no guesswork.</h2>
+        <p className="muted">Take the 15-question quiz or browse licensed Chico-area stylists. Booking and payment always happen on the stylist's own site.</p>
+        <div className="cta">
+          <Link className="btn" to="/stylists">Browse Stylists</Link>
+          <Link className="btn btn--ghost" to="/learn">Hair Care Q&amp;A</Link>
+          <Link className="btn btn--ghost" to="/quiz">Take the Quiz</Link>
+        </div>
+      </div>
+
+      {role === 'customer' && (
+        <>
+          <h2>My Top 3 Stylists</h2>
+          <p className="muted">Matched to your quiz{quiz ? '' : ' (demo quiz — take yours for a personal match)'} · within 75 miles{user?.zip ? ` of ${user.zip}` : ''}.</p>
+          {top3.map((s) => <StylistCard key={s.id} stylist={s} />)}
+          <h2>Saved preferences</h2>
+          <div className="card">
+            <p>Hair type: <strong>{hairType || '—'}</strong></p>
+            <p>Concerns: {(quiz || DEMO_QUIZ).issues.map((i) => HAIR_ISSUES.find((x) => x.id === i)?.label).join(', ') || '—'}</p>
+            <p>Saved stylists: {savedStylistIds.length ? savedStylistIds.map((id) => STYLISTS.find((s) => s.id === id)?.displayName).join(' · ') : 'none yet — tap ♥ on a stylist card'}</p>
+          </div>
+        </>
+      )}
+
+      {role === 'stylist' && (
+        <div className="card card--gold">
+          <p>You're logged in as a stylist. Manage your profile, license, and portfolio:</p>
+          <Link className="btn btn--small" to="/stylist-dashboard">Open Stylist Dashboard →</Link>
+        </div>
+      )}
     </>
   );
 }

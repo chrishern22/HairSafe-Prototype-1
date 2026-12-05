@@ -8,7 +8,7 @@ import { SEMANTIC_TO_NAME } from '../data/static.js';
 const AppContext = createContext(null);
 const LS_KEY = 'hairsafe-proto2';
 
-const DEMO_EMAILS = { customer: 'customer@hairsafe.local', stylist: 'jasmine@stylists.hairsafe.local' };
+const DEMO_EMAILS = { customer: 'jordan@hairsafe-demo.com', stylist: 'maya@hairsafe-demo.com' };
 
 const load = () => {
   try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch { return {}; }

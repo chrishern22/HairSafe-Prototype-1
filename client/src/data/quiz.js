@@ -21,13 +21,15 @@ export const QUIZ_QUESTIONS = [
 ];
 
 // Goal → recommended specializations (semantic ids).
+// Only cataloged specializations — short/loc goals have no dedicated spec in
+// the seed catalog, so they fall back to rating-ranked stylists.
 export const GOAL_TO_SPECS = {
   sleek: ['silk-press'],
   'defined-curls': ['curly-cut'],
   protective: ['knotless-braids'],
   color: ['balayage-color'],
-  short: ['fades-tapers'],
-  locs: ['loc-maintenance'],
+  short: [],
+  locs: [],
 };
 
 // Turn raw {q1..q15} answers into { hairType, issues[], heatFreq, preferredSpecs[] }.

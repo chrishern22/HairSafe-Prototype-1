@@ -72,14 +72,21 @@ r.post('/login', async (req, res) => {
     const { email, password, role } = req.body || {};
     if (!email) return res.status(400).json({ message: 'email is required' });
     const { data: user, error } = await supabase
-      .from('User').select('*, stylistprofile(stylist_profile_id)')
+      .from('User').select('*')
       .eq('email', email.trim()).maybeSingle();
     if (error) throw error;
     if (!user) return res.status(401).json({ message: 'No account with that email' });
     if (role && user.role !== role) return res.status(401).json({ message: `That email is registered as ${user.role}` });
-    if (user.password_hash !== 'SEED_ONLY' && user.password_hash !== sha256(password || ''))
+    const seededDemo = !/^[0-9a-f]{64}$/i.test(user.password_hash || '');
+    if (!seededDemo && user.password_hash !== sha256(password || ''))
       return res.status(401).json({ message: 'Incorrect password' });
-    res.json({ user: shape(user) });
+    let stylistProfileId = null;
+    if (user.role === 'stylist') {
+      const { data: prof } = await supabase
+        .from('stylistprofile').select('stylist_profile_id').eq('user_id', user.user_id).maybeSingle();
+      stylistProfileId = prof?.stylist_profile_id || null;
+    }
+    res.json({ user: { ...shape(user), stylistProfileId } });
   } catch (e) { dbError(res, e); }
 });
 

@@ -7,7 +7,7 @@
 set -u
 
 BASE_URL="${BASE_URL:-http://localhost:3000}"
-USER_ID="${DEMO_USER_ID:-55555555-0000-0000-0000-000000000002}"  # db/02_seed.sql demo customer
+USER_ID="${DEMO_USER_ID:-11111111-1111-1111-1111-111111111107}"  # db/02_seed.sql demo customer (Jordan Lee)
 PASS=0; FAIL=0
 
 check() { # name expected_status curl_args...

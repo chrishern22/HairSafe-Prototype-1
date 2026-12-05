@@ -18,9 +18,8 @@ export const SPECIALIZATIONS = [
   { id: 'silk-press', name: 'Silk Press' },
   { id: 'curly-cut', name: 'Curly Cut & Shaping' },
   { id: 'knotless-braids', name: 'Knotless Braids' },
-  { id: 'balayage-color', name: 'Balayage & Vivid Color' },
-  { id: 'fades-tapers', name: 'Fades & Tapers' },
-  { id: 'loc-maintenance', name: 'Loc Maintenance' },
+  { id: 'balayage-color', name: 'Dimensional Balayage' },
+  { id: 'scalp-bond', name: 'Scalp & Bond Repair' },
 ];
 
 export const CARE_STEPS = ['cleaning', 'conditioning', 'styling', 'heat protection'];
@@ -30,19 +29,20 @@ const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const dayName = (d) => DAY_NAMES[d];
 
 // Semantic quiz ids → DB row names (matched against /api/reference results).
+// Names must match the live reference rows exactly (db/02_seed.sql).
 export const SEMANTIC_TO_NAME = {
   hairType: {
-    type1: 'Type 1 — Straight', type2: 'Type 2 — Wavy',
-    type3: 'Type 3 — Curly', type4: 'Type 4 — Coily',
+    type1: 'Type 1 - Straight', type2: 'Type 2 - Wavy',
+    type3: 'Type 3 - Curly', type4: 'Type 4 - Coily',
   },
   issue: {
-    breakage: 'breakage', thinning: 'thinning',
-    'dryness-frizz': 'dryness/frizz', 'heat-damage': 'heat damage',
+    breakage: 'Breakage', thinning: 'Thinning',
+    'dryness-frizz': 'Dryness & Frizz', 'heat-damage': 'Heat Damage',
   },
   spec: {
     'silk-press': 'Silk Press', 'curly-cut': 'Curly Cut & Shaping',
-    'knotless-braids': 'Knotless Braids', 'balayage-color': 'Balayage & Vivid Color',
-    'fades-tapers': 'Fades & Tapers', 'loc-maintenance': 'Loc Maintenance',
+    'knotless-braids': 'Knotless Braids', 'balayage-color': 'Dimensional Balayage',
+    'scalp-bond': 'Scalp & Bond Repair',
   },
 };
 

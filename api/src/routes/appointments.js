@@ -47,7 +47,7 @@ r.post('/', async (req, res) => {
     const errors = [];
     if (!isUuid(b.user_id || '')) errors.push('user_id must be a valid uuid');
     if (!isUuid(b.stylist_profile_id || '')) errors.push('stylist_profile_id must be a valid uuid');
-    if (b.service_id && !isUuid(b.service_id)) errors.push('service_id must be a valid uuid');
+    if (!isUuid(b.service_id || '')) errors.push('service_id must be a valid uuid');
     if (!b.scheduled_at || Number.isNaN(Date.parse(b.scheduled_at))) errors.push('scheduled_at must be an ISO date-time');
     if (errors.length) return res.status(400).json({ message: 'Invalid appointment', errors });
 
@@ -60,7 +60,7 @@ r.post('/', async (req, res) => {
       .insert({
         user_id: b.user_id,
         stylist_profile_id: b.stylist_profile_id,
-        service_id: b.service_id || null,
+        service_id: b.service_id,
         scheduled_at: b.scheduled_at,
         reminder_minutes_before: b.reminder_minutes_before ?? 15,
       })

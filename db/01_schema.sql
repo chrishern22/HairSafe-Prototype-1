@@ -111,7 +111,7 @@ create table appointment (
   appointment_id           uuid primary key default gen_random_uuid(),
   user_id                  uuid not null references "User"(user_id) on delete cascade,
   stylist_profile_id       uuid not null references stylistprofile(stylist_profile_id) on delete cascade,
-  service_id               uuid references service(service_id) on delete set null,
+  service_id               uuid not null references service(service_id) on delete set null,
   scheduled_at             timestamptz not null,
   status                   varchar(20) not null default 'upcoming' check (status in ('upcoming','completed','cancelled')),
   reminder_minutes_before  integer not null default 15,

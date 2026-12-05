@@ -736,7 +736,7 @@ components:
         specialization_ids: { type: array, items: { type: string, format: uuid } }
     AppointmentIn:
       type: object
-      required: [user_id, stylist_profile_id, scheduled_at]
+      required: [user_id, stylist_profile_id, service_id, scheduled_at]
       properties:
         user_id: { type: string, format: uuid }
         stylist_profile_id: { type: string, format: uuid }

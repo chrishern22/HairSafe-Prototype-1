@@ -31,13 +31,22 @@ export const CARE_STEPS = ['cleaning', 'conditioning', 'styling', 'heat protecti
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const dayName = (d) => DAY_NAMES[d];
 
+// Labeled placeholder tiles (SVG data URIs) — real hair-work photos come
+// from stylist uploads once the backend is wired; never random stock art.
+const tile = (label, n) => {
+  const bgs = ['#1c1a12', '#20201c', '#181a1c', '#1a141c', '#141a17'];
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300'><rect width='400' height='300' fill='${bgs[n % bgs.length]}'/><rect x='10' y='10' width='380' height='280' fill='none' stroke='#D4AF37' stroke-width='2'/><text x='200' y='145' fill='#D4AF37' font-family='Georgia,serif' font-size='24' text-anchor='middle'>${label}</text><text x='200' y='178' fill='#9a9484' font-family='Georgia,serif' font-size='15' text-anchor='middle'>photo ${n} of 5</text></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+};
+
+const specLabel = (id) => SPECIALIZATIONS.find((s) => s.id === id)?.name || id;
+
 const portfolio = (seed, specIds) =>
   Object.fromEntries(
-    specIds.map((s) => [
-      s,
-      [1, 2, 3, 4, 5].map((n) => `https://picsum.photos/seed/hairsafe-${seed}-${s}-${n}/400/300`),
-    ]),
+    specIds.map((s) => [s, [1, 2, 3, 4, 5].map((n) => tile(specLabel(s), n))]),
   );
+
+const reviewTile = (n) => tile('Customer result', n);
 
 // ---------- Stylists (4 within 75 mi of Chico + 1 Sacramento ~90 mi) ----------
 export const STYLISTS = [
@@ -155,11 +164,11 @@ export const activeStylists = () => STYLISTS.filter((s) => s.status !== 'locked'
 
 // ---------- Reviews (one anonymous = deleted account demo) ----------
 export const REVIEWS = [
-  { id: 'r1', stylistId: 'campus-cuts-by-dre', author: 'Demo Customer', anonymous: false, rating: 5, comment: "Sharpest fade I've had — quick, clean, and close to campus.", createdAt: '2026-11-20', photos: ['https://picsum.photos/seed/hairsafe-review-1/400/300'] },
-  { id: 'r2', stylistId: 'gilded-crown-studio', author: 'Demo Customer', anonymous: false, rating: 5, comment: 'Jasmine understood my curls immediately. The silk press lasted two weeks.', createdAt: '2026-11-12', photos: ['https://picsum.photos/seed/hairsafe-review-2/400/300'] },
+  { id: 'r1', stylistId: 'campus-cuts-by-dre', author: 'Demo Customer', anonymous: false, rating: 5, comment: "Sharpest fade I've had — quick, clean, and close to campus.", createdAt: '2026-11-20', photos: [reviewTile(1)] },
+  { id: 'r2', stylistId: 'gilded-crown-studio', author: 'Demo Customer', anonymous: false, rating: 5, comment: 'Jasmine understood my curls immediately. The silk press lasted two weeks.', createdAt: '2026-11-12', photos: [reviewTile(2)] },
   { id: 'r3', stylistId: 'gilded-crown-studio', author: 'Anonymous User', anonymous: true, rating: 4, comment: 'Lovely studio and gentle on my edges.', createdAt: '2026-10-30', photos: [] },
   { id: 'r4', stylistId: 'the-gilt-comb', author: 'Anonymous User', anonymous: true, rating: 3, comment: 'Braids looked great but the appointment ran long.', createdAt: '2026-10-22', photos: [] },
-  { id: 'r5', stylistId: 'feather-river-styles', author: 'Demo Customer', anonymous: false, rating: 5, comment: 'Kayla fixed my box-dye disaster. Worth the drive to Oroville.', createdAt: '2026-11-05', photos: ['https://picsum.photos/seed/hairsafe-review-3/400/300', 'https://picsum.photos/seed/hairsafe-review-4/400/300'] },
+  { id: 'r5', stylistId: 'feather-river-styles', author: 'Demo Customer', anonymous: false, rating: 5, comment: 'Kayla fixed my box-dye disaster. Worth the drive to Oroville.', createdAt: '2026-11-05', photos: [reviewTile(3), reviewTile(4)] },
 ];
 
 export const stylistReviews = (id) => REVIEWS.filter((r) => r.stylistId === id);

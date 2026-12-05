@@ -138,9 +138,10 @@ insert into stylist_hair_type (stylist_profile_id, hair_type_id) values
 insert into portfolio_photos (stylist_profile_id, specialization_id, image_url)
 select ss.stylist_profile_id,
        ss.specialization_id,
-       'https://picsum.photos/seed/hairsafe-' ||
-         left(ss.stylist_profile_id::text, 8) || '-' ||
-         left(ss.specialization_id::text, 8) || '-' || n || '/400/300'
+       'https://placehold.co/400x300/141414/D4AF37?text=' ||
+         replace((select name from specializations
+                  where specialization_id = ss.specialization_id), ' ', '+') ||
+         '+' || n
 from stylist_specialization ss
 cross join generate_series(1, 5) as n;
 
@@ -235,10 +236,10 @@ insert into reviews (review_id, user_id, stylist_profile_id, appointment_id, sta
   ('aaaaaaaa-0000-0000-0000-000000000005','55555555-0000-0000-0000-000000000002','66666666-0000-0000-0000-000000000004',null,5,'Kayla fixed my box-dye disaster. Worth the drive to Oroville.');
 
 insert into review_photos (review_id, image_url) values
-  ('aaaaaaaa-0000-0000-0000-000000000001','https://picsum.photos/seed/hairsafe-review-1/400/300'),
-  ('aaaaaaaa-0000-0000-0000-000000000002','https://picsum.photos/seed/hairsafe-review-2/400/300'),
-  ('aaaaaaaa-0000-0000-0000-000000000005','https://picsum.photos/seed/hairsafe-review-3/400/300'),
-  ('aaaaaaaa-0000-0000-0000-000000000005','https://picsum.photos/seed/hairsafe-review-4/400/300');
+  ('aaaaaaaa-0000-0000-0000-000000000001','https://placehold.co/400x300/141414/D4AF37?text=Customer+result+1'),
+  ('aaaaaaaa-0000-0000-0000-000000000002','https://placehold.co/400x300/141414/D4AF37?text=Customer+result+2'),
+  ('aaaaaaaa-0000-0000-0000-000000000005','https://placehold.co/400x300/141414/D4AF37?text=Customer+result+3'),
+  ('aaaaaaaa-0000-0000-0000-000000000005','https://placehold.co/400x300/141414/D4AF37?text=Customer+result+4');
 
 -- ---------- Education articles: top-20 Q&A + targeted tips ----------
 

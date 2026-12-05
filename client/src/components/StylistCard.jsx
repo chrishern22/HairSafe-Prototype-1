@@ -1,16 +1,13 @@
 import { Link } from 'react-router-dom';
 import { StarRating } from './Stars.jsx';
 import { useApp } from '../context/AppContext.jsx';
-import { avgRating, stylistReviews, SPECIALIZATIONS } from '../data/mock.js';
-
-const specName = (id) => SPECIALIZATIONS.find((s) => s.id === id)?.name || id;
 
 export default function StylistCard({ stylist }) {
   const { role, loggedIn, savedStylistIds, toggleSave } = useApp();
-  const rating = stylist.rating ?? avgRating(stylist.id);
-  const count = stylist.reviewCount ?? stylistReviews(stylist.id).length;
+  const rating = stylist.avgRating ?? 0;
+  const count = stylist.reviewCount ?? 0;
   const saved = savedStylistIds.includes(stylist.id);
-  const minPrice = Math.min(...stylist.services.map((s) => s.price));
+  const minPrice = stylist.services.length ? Math.min(...stylist.services.map((s) => s.price)) : 0;
 
   return (
     <div className="card">
@@ -25,11 +22,11 @@ export default function StylistCard({ stylist }) {
         )}
       </div>
       <p className="muted">
-        {stylist.city} · {stylist.distanceMiles} mi away · from ${minPrice}
+        {stylist.city} · {stylist.distanceMiles ?? '—'} mi away · from ${minPrice}
       </p>
       <p><StarRating value={rating} count={count} /></p>
       <p>
-        {stylist.specializations.map((s) => <span key={s} className="tag">{specName(s)}</span>)}
+        {stylist.specializations.map((s) => <span key={s.id} className="tag">{s.name}</span>)}
       </p>
       <p className="badge badge--license">🪪 Licensed · {stylist.licenseNumber}</p>
       {stylist.status === 'warned' && <p className="badge badge--warned">⚠ Rating monitor: warned</p>}

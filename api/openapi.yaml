@@ -1,0 +1,791 @@
+openapi: 3.0.3
+info:
+  title: HairSafe API
+  version: 0.2.0
+  description: |
+    HairSafe Prototype 2 backend — Express on http://localhost:3000 backed by a
+    live Supabase PostgreSQL database via the service-role key.
+
+    The React client calls this API for all data; it never talks to Supabase
+    directly. Privacy rule: no payment info, phone numbers, or home addresses
+    are ever stored.
+  contact:
+    name: HairSafe team
+servers:
+  - url: http://localhost:3000
+    description: Local dev
+tags:
+  - name: system
+  - name: stylists
+  - name: recommendations
+  - name: quiz
+  - name: accounts
+  - name: appointments
+  - name: reviews
+  - name: education
+
+paths:
+  /api/health:
+    get:
+      tags: [system]
+      summary: Health check (server + Supabase connectivity)
+      responses:
+        '200':
+          description: Server up and database reachable
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+              example: { status: ok, db: connected }
+        '503':
+          description: Server up but Supabase unreachable or unconfigured
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+              example: { status: ok, db: not-configured }
+
+  /api/reference:
+    get:
+      tags: [system]
+      summary: Lookup tables (hair types, issues, specializations, care steps)
+      description: Used by the client to render quiz labels and map quiz answers to DB ids.
+      responses:
+        '200':
+          description: Reference rows
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reference' }
+        '503': { $ref: '#/components/responses/NotConfigured' }
+
+  /api/stylists:
+    get:
+      tags: [stylists]
+      summary: List active stylists within range of Chico
+      description: |
+        Excludes `locked` stylists and stylists farther than `maxDistance`
+        miles from Chico (39.7285, -121.8375). `mode=top3` returns the three
+        best matches ranked by specialization overlap, hair-type match, rating.
+      parameters:
+        - { name: mode, in: query, schema: { type: string, enum: [all, top3], default: all } }
+        - { name: maxDistance, in: query, schema: { type: number, default: 75 }, description: 'Miles from Chico' }
+        - { name: minPrice, in: query, schema: { type: number }, description: 'Stylist minimum service price >=' }
+        - { name: maxPrice, in: query, schema: { type: number }, description: 'Stylist minimum service price <=' }
+        - { name: city, in: query, schema: { type: string, example: Chico } }
+        - { name: dayOfWeek, in: query, schema: { type: integer, minimum: 0, maximum: 6 }, description: '0 = Sunday' }
+        - { name: minRating, in: query, schema: { type: number } }
+        - { name: hair_type_id, in: query, schema: { type: string, format: uuid } }
+        - { name: specialization_ids, in: query, schema: { type: string }, description: 'Comma-separated specialization uuids' }
+      responses:
+        '200':
+          description: Stylists + meta (including how many were excluded by distance)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StylistList' }
+              example:
+                stylists:
+                  - id: '66666666-0000-0000-0000-000000000001'
+                    displayName: 'Gilded Crown Studio — Jasmine Ortiz'
+                    city: Chico
+                    zip: '95928'
+                    licenseNumber: CA-COS-884920
+                    status: active
+                    distanceMiles: 0.0
+                    avgRating: 4.5
+                    reviewCount: 2
+                    specializations: [ { id: '33333333-0000-0000-0000-000000000001', name: Silk Press } ]
+                    services: [ { id: 'svc', name: Silk Press, price: 85 } ]
+                    availability: [ { day: 2, start: '09:00', end: '17:00' } ]
+                    bookingUrl: 'https://example.com/book/gilded-crown-studio'
+                meta: { count: 4, matched: false, maxDistanceMiles: 75, excludedOutOfRange: 1 }
+        '503': { $ref: '#/components/responses/NotConfigured' }
+
+  /api/stylists/{id}:
+    get:
+      tags: [stylists]
+      summary: Full stylist profile (portfolio, services, availability, reviews)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Profile with portfolio grouped by specialization and reviews (anonymous authors shown as "Anonymous User")
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StylistDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/NotConfigured' }
+    patch:
+      tags: [stylists]
+      summary: Stylist edits own profile (US-11)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StylistPatch' }
+            example:
+              displayName: 'Gilded Crown Studio — Jasmine Ortiz'
+              bio: 'Curl and coil specialist.'
+              licenseNumber: CA-COS-884920
+              city: Chico
+              zip: '95928'
+              bookingUrl: 'https://example.com/book/gilded-crown-studio'
+              specializationIds: ['33333333-0000-0000-0000-000000000001']
+              services: [ { name: Silk Press, description: 'Shampoo, blowout, press.', price: 85 } ]
+              availability: [ { day: 2, start: '09:00', end: '17:00' } ]
+      responses:
+        '200':
+          description: Profile updated
+          content:
+            application/json:
+              example: { updated: true, id: '66666666-0000-0000-0000-000000000001' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /api/stylists/{id}/portfolio:
+    post:
+      tags: [stylists]
+      summary: '(stub) Upload portfolio photo — pending Supabase Storage'
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '501':
+          description: Not implemented yet
+          content:
+            application/json:
+              example: { message: 'Portfolio photo upload not implemented — pending Supabase Storage wiring (US-11).' }
+
+  /api/stylists/monitor:
+    get:
+      tags: [stylists]
+      summary: Rating-monitor status check for all stylists (US-13)
+      description: Reports each stylist's current status plus the status the monitor would recommend (avg < 3.0 ⇒ warned ⇒ locked).
+      responses:
+        '200':
+          description: Status report
+          content:
+            application/json:
+              example:
+                stylists:
+                  - { id: '66666666-0000-0000-0000-000000000003', displayName: 'The Gilt Comb — Maria Soto', status: warned, avgRating: 3.0, reviewCount: 1, recommendedStatus: warned }
+
+  /api/recommendations:
+    get:
+      tags: [recommendations]
+      summary: Hairstyles + top 3 stylists + top 3 products per care step
+      description: |
+        Pass `quiz_result_id` to reuse a stored quiz, or pass the derived
+        fields directly (for guests). Products come back one per price tier
+        per care step; the `heat protection` step is omitted when
+        `heat_styling_frequency=never`.
+      parameters:
+        - { name: quiz_result_id, in: query, schema: { type: string, format: uuid } }
+        - { name: hair_type_id, in: query, schema: { type: string, format: uuid } }
+        - { name: heat_styling_frequency, in: query, schema: { type: string, enum: [never, sometimes, often] } }
+        - { name: hair_issue_ids, in: query, schema: { type: string }, description: 'Comma-separated uuids' }
+        - { name: specialization_ids, in: query, schema: { type: string }, description: 'Comma-separated uuids' }
+      responses:
+        '200':
+          description: Recommendation bundle
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recommendations' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/NotConfigured' }
+
+  /api/education:
+    get:
+      tags: [education]
+      summary: Top-20 hair-care Q&A and targeted tips (US-06)
+      parameters:
+        - { name: top20, in: query, schema: { type: string, enum: ['1', '0', 'true', 'false'] }, description: 'Default true — only is_top_20 articles' }
+        - { name: targeted, in: query, schema: { type: string, enum: ['1', 'true'] }, description: 'Return non-top-20 targeted articles instead' }
+        - { name: hair_type_id, in: query, schema: { type: string, format: uuid } }
+        - { name: hair_issue_ids, in: query, schema: { type: string }, description: 'Comma-separated uuids' }
+      responses:
+        '200':
+          description: Articles with cited sources
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  articles:
+                    type: array
+                    items: { $ref: '#/components/schemas/Article' }
+              example:
+                articles:
+                  - { id: 'a1', q: 'How often should I wash my hair?', a: 'It depends on your hair type…', sourceName: 'American Academy of Dermatology', sourceUrl: 'https://www.aad.org', isTop20: true, hairTypeId: null, hairIssueId: null }
+        '503': { $ref: '#/components/responses/NotConfigured' }
+
+  /api/products:
+    get:
+      tags: [recommendations]
+      summary: Product catalog (3 tiers per care step)
+      parameters:
+        - { name: care_step_id, in: query, schema: { type: string, format: uuid } }
+        - { name: price_tier, in: query, schema: { type: string, enum: [budget, mid_range, high_end] } }
+        - { name: hair_type_id, in: query, schema: { type: string, format: uuid } }
+        - { name: hair_issue_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Products with recommendation reasons
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  products:
+                    type: array
+                    items: { $ref: '#/components/schemas/Product' }
+        '503': { $ref: '#/components/responses/NotConfigured' }
+
+  /api/quiz-results:
+    post:
+      tags: [quiz]
+      summary: Save a completed 15-question quiz (US-01)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuizResultIn' }
+            example:
+              user_id: '55555555-0000-0000-0000-000000000002'
+              hair_type_id: '11111111-0000-0000-0000-000000000003'
+              heat_styling_frequency: sometimes
+              answers: { q1: curly, q2: medium, q3: medium, q4: normal, q5: some, q6: sometimes, q7: a-little, q8: most-days, q9: 'no', q10: dryness-frizz, q11: sometimes, q12: few-week, q13: occasionally, q14: never, q15: defined-curls }
+              hair_issue_ids: ['22222222-0000-0000-0000-000000000003']
+              specialization_ids: ['33333333-0000-0000-0000-000000000002']
+      responses:
+        '201':
+          description: Quiz result saved (+ junction rows)
+          content:
+            application/json:
+              example: { quizResult: { id: '88888888-0000-0000-0000-000000000001', takenAt: '2026-12-01T00:00:00Z' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/quiz-results/latest:
+    get:
+      tags: [quiz]
+      summary: Most recent quiz result for a user
+      parameters:
+        - { name: user_id, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Latest quiz_result row
+          content:
+            application/json:
+              schema: { type: object, properties: { quizResult: { type: object } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/appointments:
+    get:
+      tags: [appointments]
+      summary: List a user's appointments (US-08)
+      parameters:
+        - { name: user_id, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Appointments with stylist + service names
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  appointments:
+                    type: array
+                    items: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      tags: [appointments]
+      summary: Record a booking made on a stylist's external site
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AppointmentIn' }
+            example:
+              user_id: '55555555-0000-0000-0000-000000000002'
+              stylist_profile_id: '66666666-0000-0000-0000-000000000001'
+              scheduled_at: '2026-12-12T10:00:00'
+              reminder_minutes_before: 15
+      responses:
+        '201':
+          description: Appointment recorded (15-minute reminder on by default)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  appointment: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/appointments/{id}:
+    patch:
+      tags: [appointments]
+      summary: Toggle reminder / mark added-to-calendar / change status
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reminder: { type: boolean }
+                inCalendar: { type: boolean }
+                status: { type: string, enum: [upcoming, completed, cancelled] }
+            example: { reminder: false }
+      responses:
+        '200':
+          description: Updated appointment
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  appointment: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/reviews:
+    get:
+      tags: [reviews]
+      summary: Public read of a stylist's reviews
+      parameters:
+        - { name: stylistId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Reviews (deleted accounts appear as "Anonymous User")
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reviews:
+                    type: array
+                    items: { $ref: '#/components/schemas/Review' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      tags: [reviews]
+      summary: Leave a review (US-12) — optional appointment link + photo URLs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewIn' }
+            example:
+              stylist_profile_id: '66666666-0000-0000-0000-000000000001'
+              user_id: '55555555-0000-0000-0000-000000000002'
+              star_rating: 5
+              comment: 'Jasmine understood my curls immediately.'
+              photo_urls: ['https://placehold.co/400x300/141414/D4AF37?text=result']
+      responses:
+        '201':
+          description: Review created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  review: { $ref: '#/components/schemas/Review' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/saved-stylists:
+    get:
+      tags: [accounts]
+      summary: List a customer's saved stylists (US-07)
+      parameters:
+        - { name: user_id, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Saved stylist ids
+          content:
+            application/json:
+              example: { stylistIds: ['66666666-0000-0000-0000-000000000001'] }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      tags: [accounts]
+      summary: Save (favorite) a stylist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id, stylist_profile_id]
+              properties:
+                user_id: { type: string, format: uuid }
+                stylist_profile_id: { type: string, format: uuid }
+            example:
+              user_id: '55555555-0000-0000-0000-000000000002'
+              stylist_profile_id: '66666666-0000-0000-0000-000000000001'
+      responses:
+        '201':
+          description: Saved
+          content:
+            application/json:
+              example: { saved: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    delete:
+      tags: [accounts]
+      summary: Unsave a stylist
+      parameters:
+        - { name: user_id, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: stylist_profile_id, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Unsaved
+          content:
+            application/json:
+              example: { saved: false }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /api/users:
+    post:
+      tags: [accounts]
+      summary: Sign up (US-07) — customers + stylists (license required)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserIn' }
+            example:
+              display_name: 'Demo Customer'
+              email: 'customer@hairsafe.local'
+              password: 'student-demo-1'
+              role: customer
+              zip_code: '95926'
+      responses:
+        '201':
+          description: User created (stylists also get a stylist_profiles row)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409':
+          description: Email already registered
+          content:
+            application/json:
+              example: { message: 'An account with that email already exists' }
+
+  /api/users/login:
+    post:
+      tags: [accounts]
+      summary: Prototype login by email (+ role)
+      description: 'Seeded demo accounts (password_hash = SEED_ONLY) accept any password; accounts created via POST /api/users verify a SHA-256 hash. Real Supabase Auth is a later US-07 task.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+                role: { type: string, enum: [customer, stylist, admin] }
+            example: { email: 'customer@hairsafe.local', password: demo, role: customer }
+      responses:
+        '200':
+          description: Logged in — returns the user (+ stylistProfileId for stylists)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401':
+          description: Bad credentials or role mismatch
+          content:
+            application/json:
+              example: { message: 'Incorrect password' }
+
+  /api/users/{id}:
+    patch:
+      tags: [accounts]
+      summary: Update display name / email / ZIP only (minimal data rule)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                display_name: { type: string }
+                email: { type: string, format: email }
+                zip_code: { type: string, pattern: '^\d{5}$' }
+            example: { display_name: 'Demo Customer', zip_code: '95928' }
+      responses:
+        '200':
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    delete:
+      tags: [accounts]
+      summary: Delete account — personal data removed, reviews stay anonymous
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: User deleted; reviews.user_id becomes NULL → "Anonymous User"
+          content:
+            application/json:
+              example: { deleted: true }
+
+components:
+  responses:
+    BadRequest:
+      description: Validation failure
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message: { type: string }
+              errors: { type: array, items: { type: string } }
+          example: { message: 'Invalid review', errors: ['star_rating must be an integer 1–5'] }
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          example: { message: 'Stylist not found' }
+    NotConfigured:
+      description: Supabase env vars not set
+      content:
+        application/json:
+          example: { message: 'Supabase not configured — set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_SECRET_KEY) in .env' }
+
+  schemas:
+    Health:
+      type: object
+      properties:
+        status: { type: string, example: ok }
+        db: { type: string, enum: [connected, error, not-configured] }
+        detail: { type: string }
+    Reference:
+      type: object
+      properties:
+        hairTypes: { type: array, items: { $ref: '#/components/schemas/Named' } }
+        hairIssues: { type: array, items: { $ref: '#/components/schemas/Named' } }
+        specializations: { type: array, items: { $ref: '#/components/schemas/Named' } }
+        careSteps: { type: array, items: { $ref: '#/components/schemas/Named' } }
+    Named:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+    Service:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: 'Silk Press' }
+        description: { type: string }
+        price: { type: number, example: 85 }
+    Availability:
+      type: object
+      properties:
+        day: { type: integer, description: '0 = Sunday' }
+        start: { type: string, example: '09:00' }
+        end: { type: string, example: '17:00' }
+    Stylist:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        displayName: { type: string, example: 'Campus Cuts by Dre' }
+        bio: { type: string }
+        licenseNumber: { type: string, example: CA-COS-771205 }
+        city: { type: string, example: Chico }
+        zip: { type: string, example: '95926' }
+        bookingUrl: { type: string }
+        status: { type: string, enum: [active, warned, locked] }
+        distanceMiles: { type: number, example: 0.8 }
+        specializations: { type: array, items: { $ref: '#/components/schemas/Named' } }
+        hairTypes: { type: array, items: { $ref: '#/components/schemas/Named' } }
+        services: { type: array, items: { $ref: '#/components/schemas/Service' } }
+        availability: { type: array, items: { $ref: '#/components/schemas/Availability' } }
+        avgRating: { type: number, example: 4.5 }
+        reviewCount: { type: integer }
+        score: { type: number, description: 'Match score when quiz params are passed' }
+    StylistList:
+      type: object
+      properties:
+        stylists: { type: array, items: { $ref: '#/components/schemas/Stylist' } }
+        meta:
+          type: object
+          properties:
+            count: { type: integer }
+            matched: { type: boolean }
+            maxDistanceMiles: { type: number }
+            excludedOutOfRange: { type: integer }
+    Review:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        author: { type: string, example: 'Anonymous User' }
+        anonymous: { type: boolean }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string }
+        createdAt: { type: string, format: date }
+        photos: { type: array, items: { type: string, format: uri } }
+    PortfolioGroup:
+      type: object
+      properties:
+        specialization: { $ref: '#/components/schemas/Named' }
+        photos: { type: array, items: { type: string, format: uri } }
+    StylistDetail:
+      allOf:
+        - $ref: '#/components/schemas/Stylist'
+        - type: object
+          properties:
+            portfolio: { type: array, items: { $ref: '#/components/schemas/PortfolioGroup' } }
+            reviews: { type: array, items: { $ref: '#/components/schemas/Review' } }
+    StylistPatch:
+      type: object
+      required: [displayName, licenseNumber]
+      properties:
+        displayName: { type: string }
+        bio: { type: string }
+        licenseNumber: { type: string, pattern: '^CA-COS-\d{6}$' }
+        city: { type: string }
+        zip: { type: string }
+        bookingUrl: { type: string, format: uri }
+        specializationIds: { type: array, items: { type: string, format: uuid } }
+        hairTypeIds: { type: array, items: { type: string, format: uuid } }
+        services:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              description: { type: string }
+              price: { type: number }
+        availability:
+          type: array
+          items:
+            type: object
+            properties:
+              day: { type: integer }
+              start: { type: string }
+              end: { type: string }
+    Recommendations:
+      type: object
+      properties:
+        hairstyles: { type: array, items: { $ref: '#/components/schemas/Named' } }
+        topStylists: { type: array, items: { $ref: '#/components/schemas/Stylist' } }
+        products:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              order: { type: integer }
+              picks:
+                type: object
+                properties:
+                  budget: { $ref: '#/components/schemas/Product' }
+                  mid_range: { $ref: '#/components/schemas/Product' }
+                  high_end: { $ref: '#/components/schemas/Product' }
+        heatProtectionIncluded: { type: boolean }
+    Product:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: 'Rosemary Mint Conditioner' }
+        brand: { type: string, example: Mielle }
+        tier: { type: string, enum: [budget, mid_range, high_end] }
+        reason: { type: string }
+        url: { type: string, format: uri }
+        requiresHeat: { type: boolean }
+        step: { type: string }
+    Article:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        q: { type: string }
+        a: { type: string }
+        sourceName: { type: string }
+        sourceUrl: { type: string, format: uri }
+        isTop20: { type: boolean }
+        hairTypeId: { type: string, format: uuid, nullable: true }
+        hairIssueId: { type: string, format: uuid, nullable: true }
+    QuizResultIn:
+      type: object
+      required: [user_id, answers, hair_type_id, heat_styling_frequency]
+      properties:
+        user_id: { type: string, format: uuid }
+        hair_type_id: { type: string, format: uuid }
+        heat_styling_frequency: { type: string, enum: [never, sometimes, often] }
+        answers:
+          type: object
+          description: 'All 15 answers keyed q1…q15'
+        hair_issue_ids: { type: array, items: { type: string, format: uuid } }
+        specialization_ids: { type: array, items: { type: string, format: uuid } }
+    AppointmentIn:
+      type: object
+      required: [user_id, stylist_profile_id, scheduled_at]
+      properties:
+        user_id: { type: string, format: uuid }
+        stylist_profile_id: { type: string, format: uuid }
+        service_id: { type: string, format: uuid }
+        scheduled_at: { type: string, format: date-time }
+        reminder_minutes_before: { type: integer, default: 15 }
+    Appointment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        stylistId: { type: string, format: uuid }
+        stylistName: { type: string }
+        serviceId: { type: string, format: uuid, nullable: true }
+        service: { type: string }
+        scheduledAt: { type: string, format: date-time }
+        date: { type: string, format: date }
+        time: { type: string }
+        status: { type: string, enum: [upcoming, completed, cancelled] }
+        reminder: { type: boolean }
+        reminderMinutes: { type: integer }
+        inCalendar: { type: boolean }
+    ReviewIn:
+      type: object
+      required: [stylist_profile_id, star_rating, comment]
+      properties:
+        stylist_profile_id: { type: string, format: uuid }
+        star_rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, minLength: 10 }
+        user_id: { type: string, format: uuid }
+        appointment_id: { type: string, format: uuid }
+        photo_urls: { type: array, items: { type: string, format: uri } }
+    UserIn:
+      type: object
+      required: [display_name, email, password, role]
+      properties:
+        display_name: { type: string }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+        role: { type: string, enum: [customer, stylist] }
+        zip_code: { type: string }
+        license_number: { type: string, pattern: '^CA-COS-\d{6}$' }
+        city: { type: string }
+        booking_url: { type: string, format: uri }
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [customer, stylist, admin] }
+        zip: { type: string, nullable: true }
+        stylistProfileId: { type: string, format: uuid, nullable: true }

@@ -1,17 +1,25 @@
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { StarRating } from '../components/Stars.jsx';
 import ReviewList from '../components/ReviewList.jsx';
-import { STYLISTS, SPECIALIZATIONS, avgRating, stylistReviews, dayName } from '../data/mock.js';
 import { useApp } from '../context/AppContext.jsx';
-
-const specName = (id) => SPECIALIZATIONS.find((s) => s.id === id)?.name || id;
+import { get } from '../lib/api.js';
+import { dayName } from '../data/static.js';
 
 export default function StylistProfilePage() {
   const { id } = useParams();
-  const { allReviews } = useApp();
-  const stylist = STYLISTS.find((s) => s.id === id);
+  const { myReviews } = useApp();
+  const [stylist, setStylist] = useState(null);
+  const [error, setError] = useState(null);
 
-  if (!stylist) {
+  useEffect(() => {
+    setStylist(null); setError(null);
+    get(`/stylists/${id}`)
+      .then(setStylist)
+      .catch((e) => setError(e.status === 404 ? 'not-found' : e.message));
+  }, [id]);
+
+  if (error === 'not-found') {
     return (
       <>
         <h1 className="page-title">Stylist Profile</h1>
@@ -19,18 +27,29 @@ export default function StylistProfilePage() {
       </>
     );
   }
+  if (error) {
+    return (
+      <>
+        <h1 className="page-title">Stylist Profile</h1>
+        <p className="form-note form-note--err">Couldn't reach the API — {error}. Start the backend on :3000.</p>
+      </>
+    );
+  }
+  if (!stylist) return <><h1 className="page-title">Stylist Profile</h1><p className="muted">Loading…</p></>;
 
-  const reviews = allReviews.filter((r) => r.stylistId === stylist.id);
-  const rating = avgRating(stylist.id);
+  const apiReviews = stylist.reviews || [];
+  const extra = myReviews.filter((r) => r.stylistId === stylist.id && !apiReviews.some((x) => x.id === r.id));
+  const reviews = [...extra, ...apiReviews];
+  const rating = stylist.avgRating || 0;
 
   return (
     <>
       <h1 className="page-title">Stylist Profile</h1>
       <h2 style={{ marginTop: 0 }}>{stylist.displayName}</h2>
       <p className="muted">
-        {stylist.city}, CA {stylist.zip} · {stylist.distanceMiles} mi away
+        {stylist.city}, CA {stylist.zip} · {stylist.distanceMiles ?? '—'} mi away
       </p>
-      <p><StarRating value={rating} count={reviews.length} /></p>
+      <p><StarRating value={rating} count={stylist.reviewCount} /></p>
       <p className="badge badge--license">🪪 License {stylist.licenseNumber}</p>
       {stylist.status === 'warned' && <p className="badge badge--warned">⚠ Rating monitor: warned</p>}
 
@@ -44,11 +63,11 @@ export default function StylistProfilePage() {
       </p>
 
       <h2>Portfolio</h2>
-      {stylist.specializations.map((spec) => (
-        <section key={spec}>
-          <h3>{specName(spec)}</h3>
+      {(stylist.portfolio || []).map((grp) => (
+        <section key={grp.specialization.id}>
+          <h3>{grp.specialization.name}</h3>
           <div className="photo-grid">
-            {(stylist.portfolio[spec] || []).map((u) => <img key={u} src={u} alt={`${specName(spec)} example`} loading="lazy" />)}
+            {grp.photos.map((u) => <img key={u} src={u} alt={`${grp.specialization.name} example`} loading="lazy" />)}
           </div>
         </section>
       ))}
@@ -57,7 +76,7 @@ export default function StylistProfilePage() {
       <div className="card">
         <ul>
           {stylist.services.map((s) => (
-            <li key={s.name} style={{ marginBottom: '0.35rem' }}>
+            <li key={s.id || s.name} style={{ marginBottom: '0.35rem' }}>
               <strong>{s.name}</strong> — ${s.price} <span className="muted">· {s.description}</span>
             </li>
           ))}

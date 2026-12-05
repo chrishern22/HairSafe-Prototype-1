@@ -1,32 +1,40 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext.jsx';
-import { SPECIALIZATIONS, STYLISTS, dayName } from '../data/mock.js';
+import { get, patch } from '../lib/api.js';
+import { dayName } from '../data/static.js';
 import StatusBanner from '../components/StatusBanner.jsx';
 
 const DAYS = [1, 2, 3, 4, 5, 6, 0];
 
 export default function StylistDashboardPage() {
-  const { role, user, setStylistDraft } = useApp();
-  const base = STYLISTS.find((s) => s.id === user?.stylistProfileId) || STYLISTS[0];
-
-  const [status, setStatus] = useState(base.status);                 // demo preview of rating monitor
-  const [f, setF] = useState({
-    displayName: base.displayName, bio: base.bio, license: base.licenseNumber,
-    city: base.city, zip: base.zip, bookingUrl: base.bookingUrl,
-  });
-  const [specs, setSpecs] = useState(base.specializations);
-  const [services, setServices] = useState(base.services.map((s) => ({ ...s })));
-  const [photos, setPhotos] = useState(
-    Object.fromEntries(Object.entries(base.portfolio).map(([k, v]) => [k, v.join('\n')])),
-  );
-  const [avail, setAvail] = useState(
-    Object.fromEntries(DAYS.map((d) => {
-      const a = base.availability.find((x) => x.day === d);
-      return [d, a ? { on: true, start: a.start, end: a.end } : { on: false, start: '09:00', end: '17:00' }];
-    })),
-  );
+  const { role, user, reference } = useApp();
+  const [base, setBase] = useState(null);
+  const [loadErr, setLoadErr] = useState(null);
+  const [status, setStatus] = useState('active');
+  const [f, setF] = useState(null);
+  const [specs, setSpecs] = useState([]);
+  const [services, setServices] = useState([]);
+  const [photos, setPhotos] = useState({});
+  const [avail, setAvail] = useState(null);
   const [errors, setErrors] = useState({});
   const [saved, setSaved] = useState(false);
+  const [serverErr, setServerErr] = useState(null);
+
+  useEffect(() => {
+    if (!user?.stylistProfileId) return;
+    get(`/stylists/${user.stylistProfileId}`).then((s) => {
+      setBase(s);
+      setStatus(s.status);
+      setF({ displayName: s.displayName, bio: s.bio || '', license: s.licenseNumber, city: s.city, zip: s.zip, bookingUrl: s.bookingUrl });
+      setSpecs(s.specializations.map((x) => x.id));
+      setServices(s.services.map((x) => ({ ...x })));
+      setPhotos(Object.fromEntries((s.portfolio || []).map((g) => [g.specialization.id, g.photos.join('\n')])));
+      setAvail(Object.fromEntries(DAYS.map((d) => {
+        const a = s.availability.find((x) => x.day === d);
+        return [d, a ? { on: true, start: a.start, end: a.end } : { on: false, start: '09:00', end: '17:00' }];
+      })));
+    }).catch((e) => setLoadErr(e.message));
+  }, [user?.stylistProfileId]);
 
   const toggleSpec = (id) => setSpecs((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
@@ -52,11 +60,19 @@ export default function StylistDashboardPage() {
     return !Object.keys(e).length;
   };
 
-  const submit = (ev) => {
+  const submit = async (ev) => {
     ev.preventDefault();
     if (!validate()) { setSaved(false); return; }
-    setStylistDraft({ ...f, specs, services, avail });
-    setSaved(true);
+    try {
+      await patch(`/stylists/${base.id}`, {
+        displayName: f.displayName, bio: f.bio, licenseNumber: f.license,
+        city: f.city, zip: f.zip, bookingUrl: f.bookingUrl,
+        specializationIds: specs,
+        services: services.map((s) => ({ name: s.name, description: s.description, price: s.price })),
+        availability: DAYS.filter((d) => avail[d].on).map((d) => ({ day: d, start: avail[d].start, end: avail[d].end })),
+      });
+      setSaved(true); setServerErr(null);
+    } catch (e) { setServerErr(e.message); setSaved(false); }
   };
 
   const warnings = useMemo(() =>
@@ -74,6 +90,18 @@ export default function StylistDashboardPage() {
       </>
     );
   }
+  if (loadErr) {
+    return (
+      <>
+        <h1 className="page-title">Stylist Profile Editor</h1>
+        <p className="form-note form-note--err">Couldn't load your profile — {loadErr}. Start the backend on :3000.</p>
+      </>
+    );
+  }
+  if (!f) return <><h1 className="page-title">Stylist Profile Editor</h1><p className="muted">Loading profile…</p></>;
+
+  const specRows = reference?.specializations || [];
+  const specLabel = (id) => specRows.find((s) => s.id === id)?.name || base.specializations.find((s) => s.id === id)?.name || id;
 
   return (
     <>
@@ -101,7 +129,7 @@ export default function StylistDashboardPage() {
 
         <h2>Specializations *</h2>
         {errors.specs && <p className="error">{errors.specs}</p>}
-        {SPECIALIZATIONS.map((s) => (
+        {specRows.map((s) => (
           <label className="option" key={s.id}>
             <input type="checkbox" checked={specs.includes(s.id)} onChange={() => toggleSpec(s.id)} /> {s.name}
           </label>
@@ -131,16 +159,16 @@ export default function StylistDashboardPage() {
         <button type="button" className="btn btn--ghost btn--small" onClick={() => setServices([...services, { name: '', description: '', price: '' }])}>+ Add service</button>
 
         <h2>Portfolio photos</h2>
-        <p className="muted">5 photo URLs required per specialization before your profile goes live (one URL per line).</p>
+        <p className="muted">5 photo URLs required per specialization before your profile goes live (one URL per line). Upload-to-Storage wiring is the next backend task — edits are validated here but not persisted yet.</p>
         {specs.map((sp) => (
           <div className="field" key={sp}>
-            <label>{SPECIALIZATIONS.find((s) => s.id === sp)?.name} — {((photos[sp] || '').split('\n').filter((x) => x.trim()).length)}/5 photos</label>
+            <label>{specLabel(sp)} — {((photos[sp] || '').split('\n').filter((x) => x.trim()).length)}/5 photos</label>
             <textarea value={photos[sp] || ''} onChange={(e) => setPhotos({ ...photos, [sp]: e.target.value })} placeholder={'https://…/photo1.jpg\nhttps://…/photo2.jpg'} />
             {errors[`photo-${sp}`] && <p className="error">{errors[`photo-${sp}`]}</p>}
           </div>
         ))}
         {warnings.length > 0 && (
-          <p className="form-note">⚠ Incomplete portfolio: {warnings.map(([sp]) => SPECIALIZATIONS.find((s) => s.id === sp)?.name).join(', ')} — 5 photos each required to go live.</p>
+          <p className="form-note">⚠ Incomplete portfolio: {warnings.map(([sp]) => specLabel(sp)).join(', ')} — 5 photos each required to go live.</p>
         )}
 
         <h2>Weekly availability</h2>
@@ -160,7 +188,8 @@ export default function StylistDashboardPage() {
         ))}
 
         <button className="btn" type="submit" style={{ marginTop: '0.8rem' }}>Save profile</button>
-        {saved && <p className="form-note form-note--ok" style={{ marginTop: '0.7rem' }}>✓ Profile saved (mock — goes live after backend is wired).</p>}
+        {saved && <p className="form-note form-note--ok" style={{ marginTop: '0.7rem' }}>✓ Profile saved to the live database.</p>}
+        {serverErr && <p className="error">{serverErr}</p>}
       </form>
     </>
   );

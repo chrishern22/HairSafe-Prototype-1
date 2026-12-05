@@ -1,31 +1,37 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext.jsx';
-import { rankStylists } from '../data/recs.js';
-import { inArea, STYLISTS } from '../data/mock.js';
+import { get } from '../lib/api.js';
+import { quizToIds } from '../context/AppContext.jsx';
 import StylistCard from '../components/StylistCard.jsx';
 import FilterBar from '../components/FilterBar.jsx';
 
 export default function StylistsPage() {
-  const { quiz } = useApp();
+  const { quiz, reference } = useApp();
   const [view, setView] = useState('top3'); // top3 | all
   const [filters, setFilters] = useState({ price: 'any', distance: '75', day: 'any' });
+  const [stylists, setStylists] = useState([]);
+  const [meta, setMeta] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  const ranked = useMemo(() => rankStylists(quiz), [quiz]);
-
-  const applyFilters = (list) =>
-    list.filter((s) => {
-      const min = Math.min(...s.services.map((x) => x.price));
-      if (filters.price === 'lt50' && min >= 50) return false;
-      if (filters.price === '50-100' && (min < 50 || min > 100)) return false;
-      if (filters.price === 'gt100' && min <= 100) return false;
-      if (s.distanceMiles > Number(filters.distance)) return false;
-      if (filters.day !== 'any' && !s.availability.some((a) => a.day === Number(filters.day))) return false;
-      return true;
-    });
-
-  const shown = applyFilters(view === 'top3' ? ranked.slice(0, 3) : ranked);
-  const excluded = STYLISTS.filter((s) => s.status !== 'locked' && !inArea(s)).length;
+  useEffect(() => {
+    const params = new URLSearchParams({ mode: view === 'top3' ? 'top3' : 'all', maxDistance: filters.distance });
+    if (filters.price === 'lt50') params.set('maxPrice', '50');
+    if (filters.price === '50-100') { params.set('minPrice', '50'); params.set('maxPrice', '100'); }
+    if (filters.price === 'gt100') params.set('minPrice', '100');
+    if (filters.day !== 'any') params.set('dayOfWeek', filters.day);
+    const ids = quiz?.ids || (quiz === undefined && reference ? null : quizToIds(quiz?.derived || null, reference));
+    if (view === 'top3' && ids) {
+      if (ids.hairTypeId) params.set('hair_type_id', ids.hairTypeId);
+      if (ids.specIds.length) params.set('specialization_ids', ids.specIds.join(','));
+    }
+    setLoading(true);
+    get(`/stylists?${params}`)
+      .then((d) => { setStylists(d.stylists); setMeta(d.meta); setError(null); })
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, [view, filters, quiz, reference]);
 
   return (
     <>
@@ -50,12 +56,14 @@ export default function StylistsPage() {
 
       <FilterBar filters={filters} onChange={setFilters} />
 
-      {shown.length === 0 && <p className="muted">No stylists match those filters — try widening them.</p>}
-      {shown.map((s) => <StylistCard key={s.id} stylist={s} />)}
+      {loading && <p className="muted">Loading stylists…</p>}
+      {error && <p className="form-note form-note--err">Couldn't reach the API — {error}. Start the backend on :3000.</p>}
+      {!loading && !error && stylists.length === 0 && <p className="muted">No stylists match those filters — try widening them.</p>}
+      {stylists.map((s) => <StylistCard key={s.id} stylist={s} />)}
 
-      {view === 'all' && excluded > 0 && (
+      {view === 'all' && meta?.excludedOutOfRange > 0 && (
         <p className="muted" style={{ marginTop: '0.5rem' }}>
-          ⓘ {excluded} stylist{excluded === 1 ? ' is' : 's are'} hidden — outside the 75-mile range (Sacramento).
+          ⓘ {meta.excludedOutOfRange} stylist{meta.excludedOutOfRange === 1 ? ' is' : 's are'} hidden — outside the 75-mile range (Sacramento).
         </p>
       )}
     </>

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { QUIZ_QUESTIONS } from '../data/mock.js';
-import { deriveQuiz } from '../data/recs.js';
+import { QUIZ_QUESTIONS, deriveQuiz } from '../data/quiz.js';
 import { useApp } from '../context/AppContext.jsx';
 
 const SECTIONS = [...new Set(QUIZ_QUESTIONS.map((q) => q.section))];
@@ -9,17 +8,19 @@ const SECTIONS = [...new Set(QUIZ_QUESTIONS.map((q) => q.section))];
 export default function QuizPage() {
   const [answers, setAnswers] = useState({});
   const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
   const { saveQuiz } = useApp();
   const navigate = useNavigate();
 
   const answered = Object.keys(answers).length;
   const missing = QUIZ_QUESTIONS.filter((q) => !answers[q.id]);
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     setTried(true);
     if (missing.length) return;
-    saveQuiz(deriveQuiz(answers));
+    setBusy(true);
+    await saveQuiz(deriveQuiz(answers));
     navigate('/recommendations');
   };
 
@@ -61,7 +62,7 @@ export default function QuizPage() {
         {tried && missing.length > 0 && (
           <p className="form-note form-note--err">Please answer all 15 questions — {missing.length} remaining (highlighted above).</p>
         )}
-        <button className="btn" type="submit">Get my recommendations</button>
+        <button className="btn" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Get my recommendations'}</button>
       </form>
     </>
   );

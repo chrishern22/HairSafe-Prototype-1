@@ -8,7 +8,9 @@ function AuthForm({ kind }) {
   const [mode, setMode] = useState('login'); // login | signup
   const [f, setF] = useState({ name: '', email: '', password: '', license: '', zip: '' });
   const [errors, setErrors] = useState({});
-  const { loginAs } = useApp();
+  const [serverErr, setServerErr] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const { login, signup } = useApp();
   const isStylist = kind === 'stylist';
 
   const validate = () => {
@@ -23,10 +25,23 @@ function AuthForm({ kind }) {
     return !Object.keys(e).length;
   };
 
-  const submit = (ev) => {
+  const submit = async (ev) => {
     ev.preventDefault();
     if (!validate()) return;
-    loginAs(isStylist ? 'stylist' : 'customer');
+    setBusy(true); setServerErr(null);
+    try {
+      if (mode === 'login') {
+        await login({ email: f.email, password: f.password, role: isStylist ? 'stylist' : 'customer' });
+      } else {
+        await signup({
+          display_name: f.name.trim(), email: f.email.trim(), password: f.password,
+          role: isStylist ? 'stylist' : 'customer',
+          zip_code: f.zip || undefined,
+          license_number: isStylist ? f.license.trim() : undefined,
+        });
+      }
+    } catch (e) { setServerErr(e.message); }
+    setBusy(false);
   };
 
   const set = (k) => (ev) => setF({ ...f, [k]: ev.target.value });
@@ -68,7 +83,8 @@ function AuthForm({ kind }) {
           </div>
         </>
       )}
-      <button className="btn" type="submit">{mode === 'login' ? 'Log in' : `Create ${kind} account`}</button>
+      {serverErr && <p className="error">{serverErr}</p>}
+      <button className="btn" type="submit" disabled={busy}>{busy ? 'Working…' : mode === 'login' ? 'Log in' : `Create ${kind} account`}</button>
     </form>
   );
 }
@@ -79,8 +95,9 @@ function CustomerAccount() {
   const [errors, setErrors] = useState({});
   const [saved, setSaved] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [serverErr, setServerErr] = useState(null);
 
-  const save = (ev) => {
+  const save = async (ev) => {
     ev.preventDefault();
     const e = {};
     if (!f.name.trim()) e.name = 'Display name is required.';
@@ -88,8 +105,10 @@ function CustomerAccount() {
     if (f.zip && !/^\d{5}$/.test(f.zip)) e.zip = 'ZIP must be 5 digits.';
     setErrors(e);
     if (Object.keys(e).length) return;
-    updateAccount({ displayName: f.name.trim(), email: f.email.trim(), zip: f.zip });
-    setSaved(true);
+    try {
+      await updateAccount({ displayName: f.name.trim(), email: f.email.trim(), zip: f.zip });
+      setSaved(true); setServerErr(null);
+    } catch (ex) { setServerErr(ex.message); }
   };
 
   return (
@@ -118,6 +137,7 @@ function CustomerAccount() {
         </div>
         <button className="btn" type="submit">Save changes</button>
         {saved && <p className="form-note form-note--ok" style={{ marginTop: '0.7rem' }}>✓ Changes saved.</p>}
+        {serverErr && <p className="error">{serverErr}</p>}
       </form>
       <hr className="sep" />
       <h2>Delete my account</h2>
@@ -141,7 +161,7 @@ function CustomerAccount() {
 }
 
 export default function AccountsPage() {
-  const { role, loggedIn, deleted } = useApp();
+  const { role, loggedIn, deleted, apiError } = useApp();
   const [tab, setTab] = useState('customer');
 
   return (
@@ -149,6 +169,7 @@ export default function AccountsPage() {
       <h1 className="page-title">Accounts</h1>
       <p className="page-sub">US-08 / US-10 / US-11 — customer and hairstylist accounts. Guests can still browse and book.</p>
 
+      {apiError && <p className="form-note form-note--err">API error — {apiError}. Is the backend running on :3000?</p>}
       {deleted && <p className="form-note form-note--ok">✓ Account deleted. Past reviews remain anonymously.</p>}
 
       {!loggedIn || role === 'guest' ? (
@@ -160,7 +181,7 @@ export default function AccountsPage() {
           <div className="card">
             <AuthForm kind={tab} />
             <p className="hint" style={{ marginTop: '0.8rem' }}>
-              Demo: submitting any valid form logs you in as that role. You can also use the role switcher in the nav bar.
+              Demo: try customer@hairsafe.local (any password works for seeded demo accounts), or create a real account.
             </p>
           </div>
         </>

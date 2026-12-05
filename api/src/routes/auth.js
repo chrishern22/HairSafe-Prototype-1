@@ -1,10 +1,12 @@
+// US-07 auth — prototype stubs. Real auth = Supabase Auth (email+password);
+// demo role switching happens client-side, account rows via /api/users.
 import { Router } from 'express';
 
-const router = Router();
+const r = Router();
 
-// US-08 customer signup / US-11 stylist signup (license required) via Supabase Auth.
-router.post('/register', (req, res) => res.status(501).json({ message: 'Not implemented (US-08/US-11)' }));
-router.post('/login', (req, res) => res.status(501).json({ message: 'Not implemented' }));
-router.post('/logout', (req, res) => res.status(501).json({ message: 'Not implemented' }));
+r.post('/signup', (req, res) =>
+  res.status(501).json({ message: 'Use POST /api/users — Supabase Auth signup is a later task (US-07).' }));
+r.post('/login', (req, res) =>
+  res.status(501).json({ message: 'Use POST /api/users/login — Supabase Auth is a later task (US-07).' }));
 
-export default router;
+export default r;

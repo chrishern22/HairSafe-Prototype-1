@@ -9,7 +9,7 @@ r.use(requireDb);
 r.get('/', async (req, res) => {
   try {
     const { top20, targeted, hair_type_id, hair_issue_ids } = req.query;
-    let q = supabase.from('education_articles')
+    let q = supabase.from('educationarticle')
       .select('article_id, question, answer, source_name, source_url, is_top_20, hair_type_id, hair_issue_id')
       .order('question', { ascending: true });
 

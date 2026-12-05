@@ -10,7 +10,7 @@ r.use(requireDb);
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const shape = (u) => ({
   id: u.user_id, displayName: u.display_name, email: u.email,
-  role: u.role, zip: u.zip_code, stylistProfileId: u.stylist_profiles?.stylist_profile_id || null,
+  role: u.role, zip: u.zip_code, stylistProfileId: u.stylistprofile?.stylist_profile_id || null,
 });
 
 // POST /api/users — signup. Stylists also get a stylist_profiles row
@@ -28,11 +28,11 @@ r.post('/', async (req, res) => {
       errors.push('license_number required for stylists (format: CA-COS-123456)');
     if (errors.length) return res.status(400).json({ message: 'Invalid signup', errors });
 
-    const { data: existing } = await supabase.from('users').select('user_id').eq('email', b.email.trim()).maybeSingle();
+    const { data: existing } = await supabase.from('User').select('user_id').eq('email', b.email.trim()).maybeSingle();
     if (existing) return res.status(409).json({ message: 'An account with that email already exists' });
 
     const { data: user, error } = await supabase
-      .from('users')
+      .from('User')
       .insert({
         display_name: b.display_name.trim(),
         email: b.email.trim(),
@@ -47,7 +47,7 @@ r.post('/', async (req, res) => {
     let profileId = null;
     if (b.role === 'stylist') {
       const { data: prof, error: pe } = await supabase
-        .from('stylist_profiles')
+        .from('stylistprofile')
         .insert({
           user_id: user.user_id,
           display_name: b.display_name.trim(),
@@ -72,7 +72,7 @@ r.post('/login', async (req, res) => {
     const { email, password, role } = req.body || {};
     if (!email) return res.status(400).json({ message: 'email is required' });
     const { data: user, error } = await supabase
-      .from('users').select('*, stylist_profiles(stylist_profile_id)')
+      .from('User').select('*, stylistprofile(stylist_profile_id)')
       .eq('email', email.trim()).maybeSingle();
     if (error) throw error;
     if (!user) return res.status(401).json({ message: 'No account with that email' });
@@ -98,7 +98,7 @@ r.patch('/:id', async (req, res) => {
       upd.zip_code = b.zip_code || null;
     }
     if (!Object.keys(upd).length) return res.status(400).json({ message: 'Nothing to update' });
-    const { data, error } = await supabase.from('users').update(upd).eq('user_id', req.params.id).select().single();
+    const { data, error } = await supabase.from('User').update(upd).eq('user_id', req.params.id).select().single();
     if (error) throw error;
     res.json({ user: shape(data) });
   } catch (e) { dbError(res, e); }
@@ -108,7 +108,7 @@ r.patch('/:id', async (req, res) => {
 // (reviews.user_id references users ON DELETE SET NULL).
 r.delete('/:id', async (req, res) => {
   try {
-    const { error } = await supabase.from('users').delete().eq('user_id', req.params.id);
+    const { error } = await supabase.from('User').delete().eq('user_id', req.params.id);
     if (error) throw error;
     res.json({ deleted: true });
   } catch (e) { dbError(res, e); }

@@ -19,11 +19,11 @@ r.get('/', async (req, res) => {
     // Resolve from a stored quiz result when provided.
     if (req.query.quiz_result_id) {
       const { data: qr, error } = await supabase
-        .from('quiz_results').select('*').eq('quiz_result_id', req.query.quiz_result_id).single();
+        .from('quizresult').select('*').eq('quiz_result_id', req.query.quiz_result_id).single();
       if (error || !qr) return res.status(404).json({ message: 'Quiz result not found' });
       const [iss, spec] = await Promise.all([
-        supabase.from('quiz_result_issue').select('hair_issue_id').eq('quiz_result_id', qr.quiz_result_id),
-        supabase.from('quiz_result_specialization').select('specialization_id').eq('quiz_result_id', qr.quiz_result_id),
+        supabase.from('quizresultissue').select('hair_issue_id').eq('quiz_result_id', qr.quiz_result_id),
+        supabase.from('quizresultspecialization').select('specialization_id').eq('quiz_result_id', qr.quiz_result_id),
       ]);
       hair_type_id = qr.hair_type_id;
       heat_styling_frequency = qr.heat_styling_frequency;
@@ -35,7 +35,7 @@ r.get('/', async (req, res) => {
     let hairstyles = [];
     if (specIds.length) {
       const { data, error } = await supabase
-        .from('specializations').select('specialization_id, name, description').in('specialization_id', specIds);
+        .from('specialization').select('specialization_id, name, description').in('specialization_id', specIds);
       if (error) throw error;
       hairstyles = (data || []).map((s) => ({ id: s.specialization_id, name: s.name, description: s.description }));
     }
@@ -51,25 +51,25 @@ r.get('/', async (req, res) => {
     // Products: 3 tiers per care step; heat protection only for sometimes/often.
     const includeHeat = heat_styling_frequency === 'sometimes' || heat_styling_frequency === 'often';
     const { data: prows, error: perr } = await supabase
-      .from('products')
-      .select('product_id, name, brand, price_tier, recommendation_reason, product_url, requires_heat_styling, care_steps(name, sort_order), product_hair_type(hair_type_id), product_hair_issue(hair_issue_id)');
+      .from('product')
+      .select('product_id, name, brand, price_tier, recommendation_reason, product_url, requires_heat_styling, carestep(name, sort_order), producthairtype(hair_type_id), producthairissue(hair_issue_id)');
     if (perr) throw perr;
 
     const shaped = (p) => ({
       id: p.product_id, name: p.name, brand: p.brand, tier: p.price_tier,
       reason: p.recommendation_reason, url: p.product_url,
-      step: p.care_steps?.name, stepOrder: p.care_steps?.sort_order,
+      step: p.carestep?.name, stepOrder: p.carestep?.sort_order,
     });
     const eligible = (prows || []).filter((p) => !p.requires_heat_styling || includeHeat);
     const scoreProduct = (p) =>
-      (hair_type_id && (p.product_hair_type || []).some((x) => x.hair_type_id === hair_type_id) ? 2 : 0) +
-      (p.product_hair_issue || []).filter((x) => issueIds.includes(x.hair_issue_id)).length;
+      (hair_type_id && (p.producthairtype || []).some((x) => x.hair_type_id === hair_type_id) ? 2 : 0) +
+      (p.producthairissue || []).filter((x) => issueIds.includes(x.hair_issue_id)).length;
 
     const byStep = {};
     for (const p of eligible) {
-      const step = p.care_steps?.name;
+      const step = p.carestep?.name;
       if (!step) continue;
-      (byStep[step] ||= { order: p.care_steps.sort_order, tiers: {} });
+      (byStep[step] ||= { order: p.carestep.sort_order, tiers: {} });
       const tier = byStep[step].tiers[p.price_tier] ||= [];
       tier.push({ p, score: scoreProduct(p) });
     }

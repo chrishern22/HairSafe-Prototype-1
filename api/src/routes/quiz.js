@@ -28,11 +28,11 @@ r.post('/', async (req, res) => {
     if (errors.length) return res.status(400).json({ message: 'Invalid quiz result', errors });
 
     const { data: user, error: ue } = await supabase
-      .from('users').select('user_id').eq('user_id', b.user_id).single();
+      .from('User').select('user_id').eq('user_id', b.user_id).single();
     if (ue || !user) return res.status(404).json({ message: 'User not found' });
 
     const { data: row, error } = await supabase
-      .from('quiz_results')
+      .from('quizresult')
       .insert({
         user_id: b.user_id,
         hair_type_id: b.hair_type_id,
@@ -45,8 +45,8 @@ r.post('/', async (req, res) => {
 
     const issueRows = (b.hair_issue_ids || []).map((id) => ({ quiz_result_id: row.quiz_result_id, hair_issue_id: id }));
     const specRows = (b.specialization_ids || []).map((id) => ({ quiz_result_id: row.quiz_result_id, specialization_id: id }));
-    if (issueRows.length) await supabase.from('quiz_result_issue').insert(issueRows);
-    if (specRows.length) await supabase.from('quiz_result_specialization').insert(specRows);
+    if (issueRows.length) await supabase.from('quizresultissue').insert(issueRows);
+    if (specRows.length) await supabase.from('quizresultspecialization').insert(specRows);
 
     res.status(201).json({ quizResult: { id: row.quiz_result_id, takenAt: row.taken_at } });
   } catch (e) { dbError(res, e); }
@@ -57,7 +57,7 @@ r.get('/latest', async (req, res) => {
   try {
     if (!isUuid(req.query.user_id || '')) return res.status(400).json({ message: 'user_id query param required' });
     const { data, error } = await supabase
-      .from('quiz_results').select('*')
+      .from('quizresult').select('*')
       .eq('user_id', req.query.user_id)
       .order('taken_at', { ascending: false }).limit(1);
     if (error) throw error;

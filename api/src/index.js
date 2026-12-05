@@ -27,7 +27,7 @@ app.get('/api/health', async (req, res) => {
   if (!dbConfigured) {
     return res.status(503).json({ status: 'ok', db: 'not-configured' });
   }
-  const { error } = await supabase.from('hair_types').select('hair_type_id', { count: 'exact', head: true });
+  const { error } = await supabase.from('hairtype').select('hair_type_id', { count: 'exact', head: true });
   if (error) return res.status(503).json({ status: 'ok', db: 'error', detail: error.message });
   res.json({ status: 'ok', db: 'connected' });
 });
@@ -38,10 +38,10 @@ app.get('/api/reference', async (req, res) => {
     return res.status(503).json({ message: 'Supabase not configured — set SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY in .env' });
   }
   const [ht, hi, sp, cs] = await Promise.all([
-    supabase.from('hair_types').select('hair_type_id, name, description').order('name'),
-    supabase.from('hair_issues').select('hair_issue_id, name, description').order('name'),
-    supabase.from('specializations').select('specialization_id, name, description').order('name'),
-    supabase.from('care_steps').select('care_step_id, name, sort_order').order('sort_order'),
+    supabase.from('hairtype').select('hair_type_id, name, description').order('name'),
+    supabase.from('hairissue').select('hair_issue_id, name, description').order('name'),
+    supabase.from('specialization').select('specialization_id, name, description').order('name'),
+    supabase.from('carestep').select('care_step_id, name, sort_order').order('sort_order'),
   ]);
   const err = ht.error || hi.error || sp.error || cs.error;
   if (err) return res.status(500).json({ message: 'Database error', detail: err.message });

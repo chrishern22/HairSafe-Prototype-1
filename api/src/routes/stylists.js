@@ -58,12 +58,12 @@ r.get('/:id', async (req, res) => {
     if (!stylist) return res.status(404).json({ message: 'Stylist not found' });
 
     const [photos, reviews] = await Promise.all([
-      supabase.from('portfolio_photos')
-        .select('image_url, uploaded_at, specializations(specialization_id, name)')
+      supabase.from('portfoliophoto')
+        .select('image_url, uploaded_at, specialization(specialization_id, name)')
         .eq('stylist_profile_id', stylist.id)
         .order('uploaded_at'),
-      supabase.from('reviews')
-        .select('review_id, star_rating, comment, created_at, users(display_name), review_photos(image_url)')
+      supabase.from('review')
+        .select('review_id, star_rating, comment, created_at, User(display_name), reviewphoto(image_url)')
         .eq('stylist_profile_id', stylist.id)
         .order('created_at', { ascending: false }),
     ]);
@@ -83,12 +83,12 @@ r.get('/:id', async (req, res) => {
       portfolio: Object.values(grouped),
       reviews: (reviews.data || []).map((rv) => ({
         id: rv.review_id,
-        author: rv.users?.display_name || 'Anonymous User',
-        anonymous: !rv.users,
+        author: rv.User?.display_name || 'Anonymous User',
+        anonymous: !rv.User,
         rating: rv.star_rating,
         comment: rv.comment,
         createdAt: rv.created_at?.slice(0, 10),
-        photos: (rv.review_photos || []).map((x) => x.image_url),
+        photos: (rv.reviewphoto || []).map((x) => x.image_url),
       })),
     });
   } catch (e) { dbError(res, e); }
@@ -105,7 +105,7 @@ r.patch('/:id', async (req, res) => {
     if (b.bookingUrl && !/^https?:\/\/.+\..+/.test(b.bookingUrl))
       return res.status(400).json({ message: 'bookingUrl must be a valid http(s) URL' });
 
-    const { error } = await supabase.from('stylist_profiles').update({
+    const { error } = await supabase.from('stylistprofile').update({
       display_name: b.displayName.trim(),
       bio: b.bio ?? null,
       license_number: b.licenseNumber.trim(),
@@ -116,38 +116,38 @@ r.patch('/:id', async (req, res) => {
     if (error) throw error;
 
     if (Array.isArray(b.services)) {
-      await supabase.from('services').delete().eq('stylist_profile_id', req.params.id);
+      await supabase.from('service').delete().eq('stylist_profile_id', req.params.id);
       const rows = b.services
         .filter((s) => s.name?.trim() && Number(s.price) > 0)
         .map((s) => ({ stylist_profile_id: req.params.id, name: s.name.trim(), description: s.description || '', price: Number(s.price) }));
       if (rows.length) {
-        const { error: e2 } = await supabase.from('services').insert(rows);
+        const { error: e2 } = await supabase.from('service').insert(rows);
         if (e2) throw e2;
       }
     }
     if (Array.isArray(b.availability)) {
-      await supabase.from('availabilities').delete().eq('stylist_profile_id', req.params.id);
+      await supabase.from('availability').delete().eq('stylist_profile_id', req.params.id);
       const rows = b.availability.map((a) => ({
         stylist_profile_id: req.params.id, day_of_week: a.day, start_time: a.start, end_time: a.end,
       }));
       if (rows.length) {
-        const { error: e2 } = await supabase.from('availabilities').insert(rows);
+        const { error: e2 } = await supabase.from('availability').insert(rows);
         if (e2) throw e2;
       }
     }
     if (Array.isArray(b.specializationIds)) {
-      await supabase.from('stylist_specialization').delete().eq('stylist_profile_id', req.params.id);
+      await supabase.from('stylistspecialization').delete().eq('stylist_profile_id', req.params.id);
       const rows = b.specializationIds.map((id) => ({ stylist_profile_id: req.params.id, specialization_id: id }));
       if (rows.length) {
-        const { error: e2 } = await supabase.from('stylist_specialization').insert(rows);
+        const { error: e2 } = await supabase.from('stylistspecialization').insert(rows);
         if (e2) throw e2;
       }
     }
     if (Array.isArray(b.hairTypeIds)) {
-      await supabase.from('stylist_hair_type').delete().eq('stylist_profile_id', req.params.id);
+      await supabase.from('stylisthairtype').delete().eq('stylist_profile_id', req.params.id);
       const rows = b.hairTypeIds.map((id) => ({ stylist_profile_id: req.params.id, hair_type_id: id }));
       if (rows.length) {
-        const { error: e2 } = await supabase.from('stylist_hair_type').insert(rows);
+        const { error: e2 } = await supabase.from('stylisthairtype').insert(rows);
         if (e2) throw e2;
       }
     }

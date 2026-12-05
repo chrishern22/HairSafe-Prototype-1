@@ -6,19 +6,19 @@
 
 -- ---------- Reference data ----------
 
-insert into hair_types (hair_type_id, name, description) values
+insert into hairtype (hair_type_id, name, description) values
   ('11111111-0000-0000-0000-000000000001','Type 1 — Straight','Lies flat, no natural curl pattern.'),
   ('11111111-0000-0000-0000-000000000002','Type 2 — Wavy','Loose S-pattern waves.'),
   ('11111111-0000-0000-0000-000000000003','Type 3 — Curly','Defined ringlets or spirals.'),
   ('11111111-0000-0000-0000-000000000004','Type 4 — Coily','Tight coils or zig-zag pattern.');
 
-insert into hair_issues (hair_issue_id, name, description) values
+insert into hairissue (hair_issue_id, name, description) values
   ('22222222-0000-0000-0000-000000000001','breakage','Snapping, splitting, or short broken strands.'),
   ('22222222-0000-0000-0000-000000000002','thinning','Loss of density or visible shedding.'),
   ('22222222-0000-0000-0000-000000000003','dryness/frizz','Dry, frizzy, or hard-to-manage texture.'),
   ('22222222-0000-0000-0000-000000000004','heat damage','Damage from hot tools — limp, rough, or stringy hair.');
 
-insert into specializations (specialization_id, name, description) values
+insert into specialization (specialization_id, name, description) values
   ('33333333-0000-0000-0000-000000000001','Silk Press','Smooth, straight finish on natural hair without chemicals.'),
   ('33333333-0000-0000-0000-000000000002','Curly Cut & Shaping','Dry cutting techniques that shape curls as they fall.'),
   ('33333333-0000-0000-0000-000000000003','Knotless Braids','Protective braided style with less tension on edges.'),
@@ -26,7 +26,7 @@ insert into specializations (specialization_id, name, description) values
   ('33333333-0000-0000-0000-000000000005','Fades & Tapers','Precision short cuts, fades, and line-ups.'),
   ('33333333-0000-0000-0000-000000000006','Loc Maintenance','Retwists, styling, and long-term loc care.');
 
-insert into care_steps (care_step_id, name, sort_order) values
+insert into carestep (care_step_id, name, sort_order) values
   ('44444444-0000-0000-0000-000000000001','cleaning',1),
   ('44444444-0000-0000-0000-000000000002','conditioning',2),
   ('44444444-0000-0000-0000-000000000003','styling',3),
@@ -34,7 +34,7 @@ insert into care_steps (care_step_id, name, sort_order) values
 
 -- ---------- Users (5 stylists + 1 customer + 1 admin) ----------
 
-insert into users (user_id, display_name, email, password_hash, role, zip_code) values
+insert into "User" (user_id, display_name, email, password_hash, role, zip_code) values
   ('55555555-0000-0000-0000-000000000001','Admin (Jahmal)','admin@hairsafe.local','SEED_ONLY','admin',null),
   ('55555555-0000-0000-0000-000000000002','Demo Customer','customer@hairsafe.local','SEED_ONLY','customer','95926'),
   ('55555555-0000-0000-0000-000000000011','Jasmine Ortiz','jasmine@stylists.hairsafe.local','SEED_ONLY','stylist','95928'),
@@ -45,7 +45,7 @@ insert into users (user_id, display_name, email, password_hash, role, zip_code) 
 
 -- ---------- Stylist profiles (4 within 75 mi of Chico, 1 Sacramento ~90 mi) ----------
 
-insert into stylist_profiles
+insert into stylistprofile
   (stylist_profile_id, user_id, display_name, bio, license_number, city, zip_code, latitude, longitude, booking_url, status)
 values
   ('66666666-0000-0000-0000-000000000001','55555555-0000-0000-0000-000000000011',
@@ -66,7 +66,7 @@ values
 
 -- ---------- Services (3 per stylist) ----------
 
-insert into services (stylist_profile_id, name, description, price) values
+insert into service (stylist_profile_id, name, description, price) values
   ('66666666-0000-0000-0000-000000000001','Silk Press','Shampoo, blowout, and press on natural hair.',85.00),
   ('66666666-0000-0000-0000-000000000001','Twist-Out','Two-strand twist set and take-down.',65.00),
   ('66666666-0000-0000-0000-000000000001','Trim & Shape','Dry trim and curl shaping.',40.00),
@@ -85,7 +85,7 @@ insert into services (stylist_profile_id, name, description, price) values
 
 -- ---------- Availability ----------
 
-insert into availabilities (stylist_profile_id, day_of_week, start_time, end_time) values
+insert into availability (stylist_profile_id, day_of_week, start_time, end_time) values
   ('66666666-0000-0000-0000-000000000001',2,'09:00','17:00'),
   ('66666666-0000-0000-0000-000000000001',3,'09:00','17:00'),
   ('66666666-0000-0000-0000-000000000001',4,'09:00','17:00'),
@@ -109,7 +109,7 @@ insert into availabilities (stylist_profile_id, day_of_week, start_time, end_tim
 
 -- ---------- Junctions: stylist specializations + hair types ----------
 
-insert into stylist_specialization (stylist_profile_id, specialization_id) values
+insert into stylistspecialization (stylist_profile_id, specialization_id) values
   ('66666666-0000-0000-0000-000000000001','33333333-0000-0000-0000-000000000001'),
   ('66666666-0000-0000-0000-000000000001','33333333-0000-0000-0000-000000000002'),
   ('66666666-0000-0000-0000-000000000002','33333333-0000-0000-0000-000000000005'),
@@ -120,7 +120,7 @@ insert into stylist_specialization (stylist_profile_id, specialization_id) value
   ('66666666-0000-0000-0000-000000000005','33333333-0000-0000-0000-000000000002'),
   ('66666666-0000-0000-0000-000000000005','33333333-0000-0000-0000-000000000004');
 
-insert into stylist_hair_type (stylist_profile_id, hair_type_id) values
+insert into stylisthairtype (stylist_profile_id, hair_type_id) values
   ('66666666-0000-0000-0000-000000000001','11111111-0000-0000-0000-000000000003'),
   ('66666666-0000-0000-0000-000000000001','11111111-0000-0000-0000-000000000004'),
   ('66666666-0000-0000-0000-000000000002','11111111-0000-0000-0000-000000000004'),
@@ -135,19 +135,19 @@ insert into stylist_hair_type (stylist_profile_id, hair_type_id) values
 -- ---------- Portfolio photos: 5 per specialization, per stylist ----------
 -- Spec rule 6 requires photos for each specialization (5 each).
 
-insert into portfolio_photos (stylist_profile_id, specialization_id, image_url)
+insert into portfoliophoto (stylist_profile_id, specialization_id, image_url)
 select ss.stylist_profile_id,
        ss.specialization_id,
        'https://placehold.co/400x300/141414/D4AF37?text=' ||
-         replace((select name from specializations
+         replace((select name from specialization
                   where specialization_id = ss.specialization_id), ' ', '+') ||
          '+' || n
-from stylist_specialization ss
+from stylistspecialization ss
 cross join generate_series(1, 5) as n;
 
 -- ---------- Products (3 tiers per care step = 12) ----------
 
-insert into products (product_id, care_step_id, name, brand, price_tier, recommendation_reason, product_url, requires_heat_styling) values
+insert into product (product_id, care_step_id, name, brand, price_tier, recommendation_reason, product_url, requires_heat_styling) values
   ('77777777-0000-0000-0000-000000000001','44444444-0000-0000-0000-000000000001','Curl & Shine Shampoo','SheaMoisture','budget','Gentle sulfate-free cleanse that keeps natural oils — ideal for textured hair on a student budget.','https://www.sheamoisture.com',false),
   ('77777777-0000-0000-0000-000000000002','44444444-0000-0000-0000-000000000001','Honey Hydration Shampoo','Design Essentials','mid_range','Aloe and honey add moisture while cleansing — good for dry or frizz-prone hair between salon visits.','https://designessentials.com',false),
   ('77777777-0000-0000-0000-000000000003','44444444-0000-0000-0000-000000000001','Curlsmith Wash & Scrub','Curlsmith','high_end','Detoxifying wash that removes buildup without stripping — best for curls weighed down by product.','https://curlsmith.com',false),
@@ -161,9 +161,9 @@ insert into products (product_id, care_step_id, name, brand, price_tier, recomme
   ('77777777-0000-0000-0000-000000000011','44444444-0000-0000-0000-000000000004','Blowout Primer','Design Essentials','mid_range','Protects through blowouts and silk presses while adding slip for detangling.','https://designessentials.com',true),
   ('77777777-0000-0000-0000-000000000012','44444444-0000-0000-0000-000000000004','No.9 Bond Protector Serum','Olaplex','high_end','Bond-building heat shield for frequent stylers — protects to 450°F and fights frizz for days.','https://olaplex.com',true);
 
-insert into product_hair_type (product_id, hair_type_id)
+insert into producthairtype (product_id, hair_type_id)
 select p.product_id, h.hair_type_id
-from products p, hair_types h
+from product p, hairtype h
 where (p.name like '%Curl%' and h.name like 'Type 3%')
    or (p.name like '%Curl%' and h.name like 'Type 4%')
    or (p.name like '%Rosemary%' and h.name like 'Type 4%')
@@ -178,9 +178,9 @@ where (p.name like '%Curl%' and h.name like 'Type 3%')
    or (p.name like '%Heat Shield%' and h.name like 'Type 2%')
    or (p.name like '%Blowout%' and h.name like 'Type 4%');
 
-insert into product_hair_issue (product_id, hair_issue_id)
+insert into producthairissue (product_id, hair_issue_id)
 select p.product_id, i.hair_issue_id
-from products p, hair_issues i
+from product p, hairissue i
 where (p.name like '%Rosemary%' and i.name = 'breakage')
    or (p.name like '%Rosemary%' and i.name = 'thinning')
    or (p.name like '%Babassu%' and i.name = 'breakage')
@@ -194,48 +194,48 @@ where (p.name like '%Rosemary%' and i.name = 'breakage')
 
 -- ---------- Quiz result for the demo customer ----------
 
-insert into quiz_results (quiz_result_id, user_id, hair_type_id, heat_styling_frequency, answers) values
+insert into quizresult (quiz_result_id, user_id, hair_type_id, heat_styling_frequency, answers) values
   ('88888888-0000-0000-0000-000000000001','55555555-0000-0000-0000-000000000002',
    '11111111-0000-0000-0000-000000000003','sometimes',
    '{"q1":"curly","q6":"sometimes","q7":"a little","q8":"most days","q9":"no","q10":"dryness-frizz","q11":"sometimes","q15":"defined-curls"}');
 
-insert into quiz_result_issue (quiz_result_id, hair_issue_id) values
+insert into quizresultissue (quiz_result_id, hair_issue_id) values
   ('88888888-0000-0000-0000-000000000001','22222222-0000-0000-0000-000000000003'),
   ('88888888-0000-0000-0000-000000000001','22222222-0000-0000-0000-000000000001');
 
-insert into quiz_result_specialization (quiz_result_id, specialization_id) values
+insert into quizresultspecialization (quiz_result_id, specialization_id) values
   ('88888888-0000-0000-0000-000000000001','33333333-0000-0000-0000-000000000002'),
   ('88888888-0000-0000-0000-000000000001','33333333-0000-0000-0000-000000000001');
 
-insert into saved_stylist (user_id, stylist_profile_id) values
+insert into savedstylist (user_id, stylist_profile_id) values
   ('55555555-0000-0000-0000-000000000002','66666666-0000-0000-0000-000000000001'),
   ('55555555-0000-0000-0000-000000000002','66666666-0000-0000-0000-000000000002');
 
 -- ---------- Appointments ----------
 
-insert into appointments
+insert into appointment
   (appointment_id, user_id, stylist_profile_id, service_id, scheduled_at, status, reminder_minutes_before, added_to_google_calendar)
 values
   ('99999999-0000-0000-0000-000000000001','55555555-0000-0000-0000-000000000002','66666666-0000-0000-0000-000000000001',
-   (select service_id from services where stylist_profile_id='66666666-0000-0000-0000-000000000001' and name='Silk Press'),
+   (select service_id from service where stylist_profile_id='66666666-0000-0000-0000-000000000001' and name='Silk Press'),
    now() + interval '5 days','upcoming',15,false),
   ('99999999-0000-0000-0000-000000000002','55555555-0000-0000-0000-000000000002','66666666-0000-0000-0000-000000000002',
-   (select service_id from services where stylist_profile_id='66666666-0000-0000-0000-000000000002' and name='Fade'),
+   (select service_id from service where stylist_profile_id='66666666-0000-0000-0000-000000000002' and name='Fade'),
    now() - interval '10 days','completed',15,true),
   ('99999999-0000-0000-0000-000000000003','55555555-0000-0000-0000-000000000002','66666666-0000-0000-0000-000000000003',
-   (select service_id from services where stylist_profile_id='66666666-0000-0000-0000-000000000003' and name='Cornrows'),
+   (select service_id from service where stylist_profile_id='66666666-0000-0000-0000-000000000003' and name='Cornrows'),
    now() - interval '30 days','completed',15,true);
 
 -- ---------- Reviews (incl. one anonymous = deleted account) ----------
 
-insert into reviews (review_id, user_id, stylist_profile_id, appointment_id, star_rating, comment) values
+insert into review (review_id, user_id, stylist_profile_id, appointment_id, star_rating, comment) values
   ('aaaaaaaa-0000-0000-0000-000000000001','55555555-0000-0000-0000-000000000002','66666666-0000-0000-0000-000000000002','99999999-0000-0000-0000-000000000002',5,'Sharpest fade I''ve had — quick, clean, and close to campus.'),
   ('aaaaaaaa-0000-0000-0000-000000000002','55555555-0000-0000-0000-000000000002','66666666-0000-0000-0000-000000000001',null,5,'Jasmine understood my curls immediately. The silk press lasted two weeks.'),
   ('aaaaaaaa-0000-0000-0000-000000000003',null,'66666666-0000-0000-0000-000000000001',null,4,'Lovely studio and gentle on my edges.'),           -- Anonymous User
   ('aaaaaaaa-0000-0000-0000-000000000004',null,'66666666-0000-0000-0000-000000000003',null,3,'Braids looked great but the appointment ran long.'),  -- Anonymous User
   ('aaaaaaaa-0000-0000-0000-000000000005','55555555-0000-0000-0000-000000000002','66666666-0000-0000-0000-000000000004',null,5,'Kayla fixed my box-dye disaster. Worth the drive to Oroville.');
 
-insert into review_photos (review_id, image_url) values
+insert into reviewphoto (review_id, image_url) values
   ('aaaaaaaa-0000-0000-0000-000000000001','https://placehold.co/400x300/141414/D4AF37?text=Customer+result+1'),
   ('aaaaaaaa-0000-0000-0000-000000000002','https://placehold.co/400x300/141414/D4AF37?text=Customer+result+2'),
   ('aaaaaaaa-0000-0000-0000-000000000005','https://placehold.co/400x300/141414/D4AF37?text=Customer+result+3'),
@@ -243,7 +243,7 @@ insert into review_photos (review_id, image_url) values
 
 -- ---------- Education articles: top-20 Q&A + targeted tips ----------
 
-insert into education_articles (question, answer, source_name, source_url, is_top_20, hair_type_id, hair_issue_id) values
+insert into educationarticle (question, answer, source_name, source_url, is_top_20, hair_type_id, hair_issue_id) values
   ('How often should I wash my hair?','It depends on your hair type. Straight and fine hair often needs washing every 1–2 days; curly and coily hair usually does better with once a week or less.','American Academy of Dermatology','https://www.aad.org',true,null,null),
   ('What is my hair type and how do I find out?','Hair is commonly grouped as straight (1), wavy (2), curly (3), or coily (4). Let your hair air-dry with no product and look at the natural pattern — our quiz can help.','Healthline','https://www.healthline.com',true,null,null),
   ('How do I reduce frizz?','Frizz usually means your hair wants moisture. Use a hydrating conditioner, avoid brushing dry curls, and dry with a microfiber towel.','American Academy of Dermatology','https://www.aad.org',true,null,'22222222-0000-0000-0000-000000000003'),

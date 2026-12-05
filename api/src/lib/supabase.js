@@ -1,19 +1,25 @@
 // Supabase service-role client — secrets from env only, never committed.
-// .env can live in api/.env or the repo-root .env; both are loaded here.
+// .env can live in api/.env or the repo-root .env; both are loaded here and a
+// non-empty api/.env value wins (empty placeholders never shadow real values).
 import dotenv from 'dotenv';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.resolve(here, '../../.env') });          // api/.env wins
-dotenv.config({ path: path.resolve(here, '../../../.env') });       // repo-root .env fills gaps
+const readEnv = (p) => {
+  try { return dotenv.parse(fs.readFileSync(p)); } catch { return {}; }
+};
+const rootEnv = readEnv(path.resolve(here, '../../../.env'));
+const apiEnv = readEnv(path.resolve(here, '../../.env'));
+const env = (k) => apiEnv[k] || rootEnv[k] || process.env[k];
 
-const url = process.env.SUPABASE_URL;
-const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+const url = env('SUPABASE_URL');
+const key = env('SUPABASE_SERVICE_ROLE_KEY') || env('SUPABASE_SECRET_KEY');
 
 const looksPlaceholder = (v) =>
-  !v || /your-|xxxx|placeholder|example|changeme|<.*>/i.test(v);
+  !v || /your-|xxxx|placeholder|paste|example|changeme|<.*>/i.test(v);
 
 export const dbConfigured = !looksPlaceholder(url) && !looksPlaceholder(key);
 export const supabase = createClient(url || 'http://localhost:54321', key || 'not-configured', {

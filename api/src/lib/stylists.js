@@ -19,7 +19,7 @@ export function distanceMiles(aLat, aLng, bLat, bLng) {
 // Fetch all non-locked stylist profiles with relations, shaped for the client.
 export async function fetchStylists() {
   const { data: profiles, error } = await supabase
-    .from('stylist_profiles')
+    .from('stylistprofile')
     .select('*')
     .neq('status', 'locked')
     .order('created_at');
@@ -28,11 +28,11 @@ export async function fetchStylists() {
 
   const ids = profiles.map((p) => p.stylist_profile_id);
   const [services, avail, specJ, typeJ, reviews] = await Promise.all([
-    supabase.from('services').select('*').in('stylist_profile_id', ids),
-    supabase.from('availabilities').select('*').in('stylist_profile_id', ids),
-    supabase.from('stylist_specialization').select('*, specializations(specialization_id, name)').in('stylist_profile_id', ids),
-    supabase.from('stylist_hair_type').select('*, hair_types(hair_type_id, name)').in('stylist_profile_id', ids),
-    supabase.from('reviews').select('stylist_profile_id, star_rating').in('stylist_profile_id', ids),
+    supabase.from('service').select('*').in('stylist_profile_id', ids),
+    supabase.from('availability').select('*').in('stylist_profile_id', ids),
+    supabase.from('stylistspecialization').select('*, specialization(specialization_id, name)').in('stylist_profile_id', ids),
+    supabase.from('stylisthairtype').select('*, hairtype(hair_type_id, name)').in('stylist_profile_id', ids),
+    supabase.from('review').select('stylist_profile_id, star_rating').in('stylist_profile_id', ids),
   ]);
   for (const r of [services, avail, specJ, typeJ, reviews]) if (r.error) throw r.error;
 
@@ -50,8 +50,8 @@ export async function fetchStylists() {
   const availMap = byStylist(avail.data, (a) => ({
     day: a.day_of_week, start: a.start_time.slice(0, 5), end: a.end_time.slice(0, 5),
   }));
-  const specMap = byStylist(specJ.data, (j) => j.specializations);
-  const typeMap = byStylist(typeJ.data, (j) => j.hair_types);
+  const specMap = byStylist(specJ.data, (j) => j.specialization);
+  const typeMap = byStylist(typeJ.data, (j) => j.hairtype);
   const ratingMap = {};
   for (const r of reviews.data || []) {
     const e = (ratingMap[r.stylist_profile_id] ||= { sum: 0, n: 0 });

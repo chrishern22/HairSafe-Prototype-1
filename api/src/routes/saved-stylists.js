@@ -12,7 +12,7 @@ r.get('/', async (req, res) => {
   try {
     if (!isUuid(req.query.user_id || '')) return res.status(400).json({ message: 'user_id query param required' });
     const { data, error } = await supabase
-      .from('saved_stylist').select('stylist_profile_id, saved_at').eq('user_id', req.query.user_id);
+      .from('savedstylist').select('stylist_profile_id, saved_at').eq('user_id', req.query.user_id);
     if (error) throw error;
     res.json({ stylistIds: (data || []).map((x) => x.stylist_profile_id) });
   } catch (e) { dbError(res, e); }
@@ -25,7 +25,7 @@ r.post('/', async (req, res) => {
     if (!isUuid(b.user_id || '') || !isUuid(b.stylist_profile_id || ''))
       return res.status(400).json({ message: 'user_id and stylist_profile_id (uuids) are required' });
     const { error } = await supabase
-      .from('saved_stylist')
+      .from('savedstylist')
       .upsert({ user_id: b.user_id, stylist_profile_id: b.stylist_profile_id });
     if (error) throw error;
     res.status(201).json({ saved: true });
@@ -39,7 +39,7 @@ r.delete('/', async (req, res) => {
     if (!isUuid(user_id || '') || !isUuid(stylist_profile_id || ''))
       return res.status(400).json({ message: 'user_id and stylist_profile_id query params required' });
     const { error } = await supabase
-      .from('saved_stylist').delete()
+      .from('savedstylist').delete()
       .eq('user_id', user_id).eq('stylist_profile_id', stylist_profile_id);
     if (error) throw error;
     res.json({ saved: false });

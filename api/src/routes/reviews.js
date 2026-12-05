@@ -12,20 +12,20 @@ r.get('/', async (req, res) => {
   try {
     if (!isUuid(req.query.stylistId || '')) return res.status(400).json({ message: 'stylistId query param required' });
     const { data, error } = await supabase
-      .from('reviews')
-      .select('review_id, star_rating, comment, created_at, users(display_name), review_photos(image_url)')
+      .from('review')
+      .select('review_id, star_rating, comment, created_at, User(display_name), reviewphoto(image_url)')
       .eq('stylist_profile_id', req.query.stylistId)
       .order('created_at', { ascending: false });
     if (error) throw error;
     res.json({
       reviews: (data || []).map((rv) => ({
         id: rv.review_id,
-        author: rv.users?.display_name || 'Anonymous User',
-        anonymous: !rv.users,
+        author: rv.User?.display_name || 'Anonymous User',
+        anonymous: !rv.User,
         rating: rv.star_rating,
         comment: rv.comment,
         createdAt: rv.created_at?.slice(0, 10),
-        photos: (rv.review_photos || []).map((x) => x.image_url),
+        photos: (rv.reviewphoto || []).map((x) => x.image_url),
       })),
     });
   } catch (e) { dbError(res, e); }
@@ -49,11 +49,11 @@ r.post('/', async (req, res) => {
     if (errors.length) return res.status(400).json({ message: 'Invalid review', errors });
 
     const { data: st, error: se } = await supabase
-      .from('stylist_profiles').select('stylist_profile_id').eq('stylist_profile_id', b.stylist_profile_id).single();
+      .from('stylistprofile').select('stylist_profile_id').eq('stylist_profile_id', b.stylist_profile_id).single();
     if (se || !st) return res.status(404).json({ message: 'Stylist not found' });
 
     const { data: row, error } = await supabase
-      .from('reviews')
+      .from('review')
       .insert({
         stylist_profile_id: b.stylist_profile_id,
         star_rating: b.star_rating,
@@ -66,7 +66,7 @@ r.post('/', async (req, res) => {
     if (error) throw error;
 
     if (b.photo_urls?.length) {
-      await supabase.from('review_photos')
+      await supabase.from('reviewphoto')
         .insert(b.photo_urls.map((u) => ({ review_id: row.review_id, image_url: u })));
     }
 

@@ -29,8 +29,9 @@ export default function VerifyCodePage() {
     if (!/^\d{6}$/.test(code.trim())) { setError('Enter the 6-digit code.'); return; }
     setBusy(true); setError(null);
     try {
-      const u = await verifyCode({ email: state.email, code: code.trim() });
-      if (u.role === 'stylist') navigate('/stylist-dashboard');
+      const { user: u, isNew } = await verifyCode({ email: state.email, code: code.trim() });
+      if (isNew) navigate('/welcome');
+      else if (u.role === 'stylist') navigate('/stylist-dashboard');
       else navigate(state.returnTo || '/quiz');
     } catch (ex) { setError(ex.message); }
     setBusy(false);

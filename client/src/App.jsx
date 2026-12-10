@@ -11,6 +11,7 @@ import LearnPage from './pages/LearnPage.jsx';
 import AppointmentsPage from './pages/AppointmentsPage.jsx';
 import SignInPage from './pages/SignInPage.jsx';
 import VerifyCodePage from './pages/VerifyCodePage.jsx';
+import WelcomePage from './pages/WelcomePage.jsx';
 import { useApp } from './context/AppContext.jsx';
 
 // Rule 8 (Level 3 §3): guests must sign in to take the quiz, save stylists,
@@ -44,6 +45,9 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/signin" element={<SignInPage />} />
           <Route path="/verify" element={<VerifyCodePage />} />
+          <Route path="/welcome" element={
+            <RequireAuth><WelcomePage /></RequireAuth>
+          } />
           <Route path="/account" element={<AccountsPage />} />
           <Route path="/quiz" element={
             <RequireAuth roles={['customer', 'admin']}><QuizPage /></RequireAuth>

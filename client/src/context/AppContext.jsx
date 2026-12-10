@@ -77,10 +77,10 @@ export function AppProvider({ children }) {
     post('/auth/request-code', { email, role });
 
   const verifyCode = async ({ email, code }) => {
-    const { user: u } = await post('/auth/verify-code', { email, code });
+    const { user: u, isNew } = await post('/auth/verify-code', { email, code });
     setUser(u); setRole(u.role); setDeleted(false); setApiError(null);
     loadUserData(u);
-    return u;
+    return { user: u, isNew };
   };
 
   const logout = () => { setRole('guest'); setUser(null); setSavedStylistIds([]); setAppointments([]); setMyReviews([]); };

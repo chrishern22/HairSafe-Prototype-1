@@ -6,6 +6,20 @@ import { DEMO_QUIZ } from '../data/quiz.js';
 import { quizToIds } from '../context/AppContext.jsx';
 import { HAIR_TYPES, HAIR_ISSUES } from '../data/static.js';
 import StylistCard from '../components/StylistCard.jsx';
+import Icon from '../components/Icon.jsx';
+
+const STEPS = [
+  { icon: 'sparkle', title: 'Tell us about your hair', body: 'A 15-question quiz on type, breakage, heat habits, and goals — takes two minutes.' },
+  { icon: 'pin', title: 'Meet your top 3', body: 'Licensed Chico-area stylists within 75 miles, matched to your hair and ranked by real reviews.' },
+  { icon: 'link', title: 'Book on their site', body: 'Tap through to the stylist\'s own booking page or Linktree — HairSafe never touches your payment.' },
+];
+
+const FEATURES = [
+  { icon: 'shield', title: 'License-verified', body: 'Every stylist lists a California cosmetology license number.' },
+  { icon: 'comb', title: 'Hair-type matched', body: 'Recommendations fit your texture, concerns, and styling habits.' },
+  { icon: 'calendar', title: 'Never miss an appointment', body: 'Record bookings, get a 15-minute reminder, add to Google Calendar.' },
+  { icon: 'book', title: 'Learn the basics', body: 'The top 20 hair-care questions, answered and sourced.' },
+];
 
 // Level 3 §4c #1 — public Home: headline, rotating stylist pictures, and
 // three actions. Stylists are at the front of the page.
@@ -19,6 +33,7 @@ export default function HomePage() {
 
   useEffect(() => {
     get('/stylists?mode=all').then((d) => setAll(d.stylists)).catch(() => {});
+    get('/stylists?mode=top3').then((d) => setTop3(d.stylists)).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -46,11 +61,16 @@ export default function HomePage() {
   return (
     <>
       <div className="hero">
-        <h1 className="hero__title">Find the right stylist for your hair — no guesswork.</h1>
-        <p className="muted">Browse licensed Chico-area stylists, take the 15-question quiz for personal matches, or jump straight to booking on the stylist's own site.</p>
+        <div className="hero__ornament" aria-hidden="true">
+          <Icon name="scissors" size={34} />
+        </div>
+        <p className="hero__eyebrow">Chico · California</p>
+        <h1 className="hero__title">Find the right stylist<br />for <em>your</em> hair.</h1>
+        <p className="hero__sub">Licensed local stylists matched to your hair type — book on their own site. No account needed to browse.</p>
 
         {slides.length > 0 && (
           <div className="hero-carousel" aria-label="Featured stylists">
+            <div className="hero-ring" aria-hidden="true" />
             {slides.map((s, i) => (
               <Link
                 key={s.id} to={`/stylists/${s.id}`}
@@ -58,7 +78,7 @@ export default function HomePage() {
                 aria-hidden={i !== frame}
               >
                 <img src={s.src} alt={s.name} />
-                <span>{s.name}</span>
+                <span className="hero-slide__name">{s.name}</span>
               </Link>
             ))}
             <div className="hero-dots">
@@ -80,6 +100,20 @@ export default function HomePage() {
         </div>
       </div>
 
+      <section className="section">
+        <h2 className="section__title">How it works</h2>
+        <div className="grid-3">
+          {STEPS.map((s, i) => (
+            <div className="card feature-card" key={s.title}>
+              <span className="feature-card__num">{i + 1}</span>
+              <span className="feature-card__icon"><Icon name={s.icon} /></span>
+              <h3>{s.title}</h3>
+              <p className="muted">{s.body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {loggedIn && role === 'customer' && !quiz && (
         <div className="card card--gold">
           <p>Welcome back{user?.displayName ? `, ${user.displayName}` : ''} — take the quiz to unlock stylist and product matches for your hair.</p>
@@ -87,18 +121,41 @@ export default function HomePage() {
         </div>
       )}
 
-      {role === 'customer' && top3.length > 0 && (
-        <>
-          <h2>My Top 3 Stylists</h2>
-          <p className="muted">Matched to your quiz{quiz ? '' : ' (demo quiz — take yours for a personal match)'} · within 75 miles{user?.zip ? ` of ${user.zip}` : ''}.</p>
+      {top3.length > 0 && (
+        <section className="section">
+          <h2 className="section__title">
+            {role === 'customer' ? 'Your top 3 stylists' : 'Top-rated stylists near Chico'}
+          </h2>
+          <p className="muted">
+            {role === 'customer'
+              ? `Matched to your quiz${quiz ? '' : ' (demo quiz — take yours for a personal match)'} · within 75 miles${user?.zip ? ` of ${user.zip}` : ''}.`
+              : 'Ranked by reviews · licensed · within 75 miles of Chico.'}
+          </p>
           {top3.map((s) => <StylistCard key={s.id} stylist={s} />)}
-          <h2>Saved preferences</h2>
-          <div className="card">
-            <p>Hair type: <strong>{hairType || '—'}</strong></p>
-            <p>Concerns: {derived.issues.map((i) => HAIR_ISSUES.find((x) => x.id === i)?.label).join(', ') || '—'}</p>
-            <p>Saved stylists: {savedStylistIds.length ? savedStylistIds.map((id) => all.find((s) => s.id === id)?.displayName || 'Saved stylist').join(' · ') : 'none yet — tap ♥ on a stylist card'}</p>
-          </div>
-        </>
+          <p><Link to="/stylists">See all stylists within 75 miles →</Link></p>
+        </section>
+      )}
+
+      <section className="section">
+        <h2 className="section__title">Why HairSafe</h2>
+        <div className="grid-2">
+          {FEATURES.map((f) => (
+            <div className="card feature-card" key={f.title}>
+              <span className="feature-card__icon"><Icon name={f.icon} /></span>
+              <h3>{f.title}</h3>
+              <p className="muted">{f.body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {role === 'customer' && quiz && (
+        <div className="card">
+          <h3 style={{ marginTop: 0 }}>Your profile</h3>
+          <p>Hair type: <strong>{hairType || '—'}</strong></p>
+          <p>Concerns: {derived.issues.map((i) => HAIR_ISSUES.find((x) => x.id === i)?.label).join(', ') || '—'}</p>
+          <p>Saved stylists: {savedStylistIds.length ? savedStylistIds.map((id) => all.find((s) => s.id === id)?.displayName || 'Saved stylist').join(' · ') : 'none yet — tap ♥ on a stylist card'}</p>
+        </div>
       )}
 
       {role === 'stylist' && (
@@ -107,6 +164,8 @@ export default function HomePage() {
           <Link className="btn btn--small" to="/stylist-dashboard">Open Stylist Dashboard →</Link>
         </div>
       )}
+
+      <p className="home-foot muted">Booking and payment always happen on the stylist's own platform — HairSafe never stores payment information or home addresses.</p>
     </>
   );
 }

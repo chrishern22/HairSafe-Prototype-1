@@ -87,7 +87,9 @@ r.post('/verify-code', async (req, res) => {
       .from('User').select('*').eq('email', normalized).maybeSingle();
     if (ue) throw ue;
 
+    let isNew = false;
     if (!user) {
+      isNew = true;
       const displayName = normalized.split('@')[0].replace(/[._-]+/g, ' ')
         .replace(/\b\w/g, (c) => c.toUpperCase());
       const { data: created, error: ce } = await supabase
@@ -115,7 +117,7 @@ r.post('/verify-code', async (req, res) => {
       stylistProfileId = prof?.stylist_profile_id || null;
     }
 
-    res.json({ user: shape(user, stylistProfileId) });
+    res.json({ user: shape(user, stylistProfileId), isNew });
   } catch (e) { dbError(res, e); }
 });
 

@@ -86,7 +86,7 @@ r.get('/:id', async (req, res) => {
     // Portfolio grouped by specialization: { specialization, photos:[urls] }
     const grouped = {};
     for (const p of photos.data || []) {
-      const spec = p.specializations;
+      const spec = p.specialization;
       if (!spec) continue;
       (grouped[spec.specialization_id] ||= { specialization: spec, photos: [] }).photos.push(p.image_url);
     }

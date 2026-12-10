@@ -12,7 +12,7 @@ AUTH="${AUTH:-}"
 USER_ID="${DEMO_USER_ID:-11111111-1111-1111-1111-111111111107}"  # db/02_seed.sql demo customer (Jordan Lee)
 AUTH_HEADER=()
 [ -n "$AUTH" ] && AUTH_HEADER=(-H "x-api-key: $AUTH")
-PASS=0; FAIL=0
+PASS=0; FAIL=0; REVIEW_ID=""
 
 check() { # name expected_status curl_args...
   local name="$1" want="$2"; shift 2
@@ -45,6 +45,7 @@ else
   check "POST /api/reviews"        201 -X POST "$BASE_URL/api/reviews" \
     ${AUTH_HEADER[@]+"${AUTH_HEADER[@]}"} -H 'Content-Type: application/json' \
     -d "{\"stylist_profile_id\":\"$STYLIST_ID\",\"star_rating\":5,\"comment\":\"Smoke test review — lovely experience.\",\"user_id\":\"$USER_ID\"}"
+  REVIEW_ID=$(grep -o '"id":"[^"]*"' /tmp/hairsafe_smoke.json | head -1 | cut -d'"' -f4)
 
   check "POST /api/reviews (invalid → 400)" 400 -X POST "$BASE_URL/api/reviews" \
     ${AUTH_HEADER[@]+"${AUTH_HEADER[@]}"} -H 'Content-Type: application/json' \
@@ -57,6 +58,12 @@ else
   check "DELETE /api/saved-stylists" 200 -X DELETE \
     ${AUTH_HEADER[@]+"${AUTH_HEADER[@]}"} \
     "$BASE_URL/api/saved-stylists?user_id=$USER_ID&stylist_profile_id=$STYLIST_ID"
+
+  # Clean up the row this run created so repeated runs don't stack test data.
+  if [ -n "$REVIEW_ID" ]; then
+    check "DELETE /api/reviews/:id (cleanup)" 200 -X DELETE \
+      ${AUTH_HEADER[@]+"${AUTH_HEADER[@]}"} "$BASE_URL/api/reviews/$REVIEW_ID"
+  fi
 fi
 
 check "POST /api/quiz-results (invalid → 400)" 400 -X POST "$BASE_URL/api/quiz-results" \

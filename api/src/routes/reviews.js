@@ -80,4 +80,18 @@ r.post('/', async (req, res) => {
   } catch (e) { dbError(res, e); }
 });
 
+
+// DELETE /api/reviews/:id — remove a review (also used by tests/smoke.sh to
+// clean up its row so repeated runs don't pollute the demo data).
+r.delete('/:id', async (req, res) => {
+  try {
+    if (!isUuid(req.params.id)) return res.status(400).json({ message: 'id must be a valid uuid' });
+    const { data, error } = await supabase
+      .from('review').delete().eq('review_id', req.params.id).select('review_id');
+    if (error) throw error;
+    if (!data?.length) return res.status(404).json({ message: 'Review not found' });
+    res.json({ deleted: true, id: req.params.id });
+  } catch (e) { dbError(res, e); }
+});
+
 export default r;

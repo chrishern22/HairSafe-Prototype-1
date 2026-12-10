@@ -81,9 +81,15 @@ app.use((err, req, res, next) => {
   res.status(500).json({ message: 'Internal server error' });
 });
 
-app.listen(PORT, () => {
-  console.log(`HairSafe API listening on http://localhost:${PORT}`);
-  if (!dbConfigured) {
-    console.warn('⚠ Supabase not configured — set SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY in .env (data endpoints will return 503)');
-  }
-});
+export default app;
+
+// Local dev only — Lambda sets AWS_LAMBDA_FUNCTION_NAME and uses
+// src/lambda.js (serverless-http) instead of listening on a port.
+if (!process.env.AWS_LAMBDA_FUNCTION_NAME) {
+  app.listen(PORT, () => {
+    console.log(`HairSafe API listening on http://localhost:${PORT}`);
+    if (!dbConfigured) {
+      console.warn('⚠ Supabase not configured — set SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY in .env (data endpoints will return 503)');
+    }
+  });
+}

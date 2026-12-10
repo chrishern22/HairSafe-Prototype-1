@@ -1,27 +1,25 @@
-// US-07/US-08/US-10 — minimal account reads/writes (prototype auth, demo-grade).
-// Real authentication (Supabase Auth) is a separate US; see auth.js stub notes.
+// US-08/US-10 — account reads/writes. Sign-in itself lives in auth.js
+// (email + one-time code, US-15); passwords are gone in Level 3.
 import { Router } from 'express';
-import crypto from 'node:crypto';
 import { supabase, requireDb, dbError } from '../lib/supabase.js';
 
 const r = Router();
 r.use(requireDb);
 
-const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const shape = (u) => ({
   id: u.user_id, displayName: u.display_name, email: u.email,
-  role: u.role, zip: u.zip_code, stylistProfileId: u.stylistprofile?.stylist_profile_id || null,
+  role: u.role, zip: u.zip_code, phone: u.phone_number || null,
+  stylistProfileId: u.stylistprofile?.stylist_profile_id || null,
 });
 
-// POST /api/users — signup. Stylists also get a stylist_profiles row
-// (license_number required by spec).
+// POST /api/users — direct account creation (admin/seed path; end users are
+// created by POST /api/auth/verify-code instead). No password is stored.
 r.post('/', async (req, res) => {
   try {
     const b = req.body || {};
     const errors = [];
     if (!b.display_name?.trim()) errors.push('display_name is required');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email || '')) errors.push('valid email is required');
-    if (!b.password || b.password.length < 8) errors.push('password must be at least 8 characters');
     if (!['customer', 'stylist'].includes(b.role)) errors.push('role must be customer or stylist');
     if (b.zip_code && !/^\d{5}$/.test(b.zip_code)) errors.push('zip_code must be 5 digits');
     if (b.role === 'stylist' && !/^CA-COS-\d{6}$/.test(b.license_number || ''))
@@ -36,9 +34,9 @@ r.post('/', async (req, res) => {
       .insert({
         display_name: b.display_name.trim(),
         email: b.email.trim(),
-        password_hash: sha256(b.password),
         role: b.role,
         zip_code: b.zip_code || null,
+        phone_number: b.phone_number || null,
       })
       .select()
       .single();
@@ -65,11 +63,11 @@ r.post('/', async (req, res) => {
   } catch (e) { dbError(res, e); }
 });
 
-// POST /api/users/login — prototype login by email + role (+ password when the
-// account was created via this API; seeded demo rows accept any password).
+// POST /api/users/login — demo/legacy login by email + role (the real sign-in
+// is the OTP flow in auth.js; this stays for the demo role switcher).
 r.post('/login', async (req, res) => {
   try {
-    const { email, password, role } = req.body || {};
+    const { email, role } = req.body || {};
     if (!email) return res.status(400).json({ message: 'email is required' });
     const { data: user, error } = await supabase
       .from('User').select('*')
@@ -77,9 +75,6 @@ r.post('/login', async (req, res) => {
     if (error) throw error;
     if (!user) return res.status(401).json({ message: 'No account with that email' });
     if (role && user.role !== role) return res.status(401).json({ message: `That email is registered as ${user.role}` });
-    const seededDemo = !/^[0-9a-f]{64}$/i.test(user.password_hash || '');
-    if (!seededDemo && user.password_hash !== sha256(password || ''))
-      return res.status(401).json({ message: 'Incorrect password' });
     let stylistProfileId = null;
     if (user.role === 'stylist') {
       const { data: prof } = await supabase
@@ -103,6 +98,11 @@ r.patch('/:id', async (req, res) => {
     if (b.zip_code !== undefined) {
       if (b.zip_code && !/^\d{5}$/.test(b.zip_code)) return res.status(400).json({ message: 'zip_code must be 5 digits' });
       upd.zip_code = b.zip_code || null;
+    }
+    if (b.phone_number !== undefined) { // US-10 — optional, never shown to other users
+      if (b.phone_number && !/^[\d\s()+.-]{7,20}$/.test(b.phone_number))
+        return res.status(400).json({ message: 'phone_number must be a valid phone number' });
+      upd.phone_number = b.phone_number || null;
     }
     if (!Object.keys(upd).length) return res.status(400).json({ message: 'Nothing to update' });
     const { data, error } = await supabase.from('User').update(upd).eq('user_id', req.params.id).select().single();

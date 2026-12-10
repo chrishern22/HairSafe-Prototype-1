@@ -1,56 +1,110 @@
 # HairSafe
 
-A mobile-first web app that helps people in the Chico area find and book the right local hairstylist for their hair. Customers take a short hair quiz, browse a ranked stylist directory, and book through the stylist's own website or social media — **HairSafe never handles payments**. Stylists create profiles with services, specialties, prices, availability, and their own booking link. A Q&A section teaches basic hair care.
+A luxury black-and-gold web app that helps people in the Chico area find and book
+the right local hairstylist for their hair. Guests can browse stylists, search,
+read the hair-care Q&A, and book on a stylist's own site without an account.
+Customers sign in with an email + one-time code, take a 15-question quiz, and get
+matched hairstyles, top-3 stylists, and products per care step. Stylists manage a
+license-verified profile with photos, services, and a booking/Linktree link.
+**HairSafe never handles payments or stores addresses.**
+
+**Live app:** `<AMPLIFY_URL>` ← paste the public AWS Amplify URL here after deploy
+
+## Architecture
+
+| Layer | Tech | Where |
+| --- | --- | --- |
+| Frontend | React 19 + Vite (mobile-first, React Router) | `client/` → AWS Amplify |
+| Backend API | Node/Express (`http://localhost:3000` locally) | `api/` → AWS Lambda via Serverless Framework (`api/serverless.yml`) |
+| Database | Supabase Postgres (live, seeded) | `db/` scripts |
+
+The frontend **never** talks to Supabase directly — every read/write goes through
+the API (`/api/*`), which holds the service-role key server-side. `api/openapi.yaml`
+documents every route; `tests/smoke.sh` exercises the API end-to-end.
 
 ## Repository layout
 
 ```
-/client/     # React app (local dev: Vite) — mobile-first, mock data (Prototype 2)
-/api/        # Express API (local dev: Node) — wired to Supabase in the backend step
-/db/         # 01_schema.sql + 02_seed.sql — Level 2 schema (15 entities + 7 junctions)
-/docs/       # PRD, site map, task list, workspace rules
+/client/            # React app — pages map 1:1 to the site map
+  public/avatars/   # seeded stylist profile photos (SVG)
+  public/portfolio/ # seeded portfolio images — 5 per specialization (SVG)
+/api/               # Express API — routes/, lib/, src/lambda.js (Lambda entry),
+                    # openapi.yaml, serverless.yml, README.md
+/db/                # 01_schema.sql · 02_seed.sql · 03_policies.sql · 04_level3.sql
+/tests/             # smoke.sh (curl checks) · requests.http (REST client)
+amplify.yml         # Amplify build spec (builds client/ → dist)
+.env.example        # required env vars (copy to .env — never commit .env)
 ```
 
-## Documentation
+## User roles (Level 3)
 
-| Doc | Purpose |
-| --- | --- |
-| [docs/PRD.md](docs/PRD.md) | Product requirements and technical architecture (schema + API routes) |
-| [docs/TASKS.md](docs/TASKS.md) | Development task list mapped to user stories US-01–US-10 |
-| [docs/WORKSPACE_RULES.md](docs/WORKSPACE_RULES.md) | Naming, commits, branching, privacy guardrails |
-| [docs/SITE_MAP.md](docs/SITE_MAP.md) | Hierarchical site map of all screens |
+- **Guests** — browse/search stylists, read the Q&A, open booking links (no login).
+- **Customers** — email + 6-digit-code sign-in, quiz, recommendations, saved
+  stylists, appointments + reminders + Google Calendar, reviews, manage/delete
+  minimal data (name, email, optional ZIP, optional phone).
+- **Hairstylists** — same OTP sign-in (stylist role), profile editor (license,
+  services, specializations incl. custom "Other", portfolio, availability,
+  booking link), rating monitor status.
+- **Admin** — seeded `admin` role reserved for content management.
 
-The original project specification is in [HairSafe__Level_1_Specification.pdf](HairSafe__Level_1_Specification.pdf).
-
-## User roles (Level 2)
-
-- **Guests** — browse stylists, read the Q&A, and open booking links without an account (US-07).
-- **Customers** — 15-question hair quiz, recommendations (hairstyles, stylists, products), top-3 + all-stylists directory, saved stylists, appointments + reminders, reviews, manage/delete minimal personal data — email, display name, optional ZIP only (US-01–US-10, US-12).
-- **Hairstylists** — license-verified profile: services, specializations, portfolio photos per specialization, prices, availability, booking/Linktree link; rating monitor (US-11, US-13).
-
-## Out of scope (Level 2)
-
-Payment processing or storing financial data, *selling* products (recommendations are in scope as of Level 2), hair or scalp diagnosis, in-app messaging, social media integration, push notifications, light/dark theme toggle (fixed luxury black-and-gold theme).
-
-## Tech stack
-
-- **Client:** React + Vite, mobile-first responsive (PWA planned)
-- **API:** Node.js + Express
-- **Database:** Supabase (PostgreSQL) + Supabase Auth
-- **External:** Google Calendar (reminders), stylists' own booking sites
-
-## Getting started
+## Local development
 
 ```bash
-# API — http://localhost:3000 (GET /api/health -> {"status":"ok"})
-cd api && cp .env.example .env && npm install && npm run dev
+# 1) Environment — copy and fill with your Supabase project keys
+cp .env.example .env          # SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, PORT=3000
 
-# Client — http://localhost:5173 (/api proxied to the API)
+# 2) API — http://localhost:3000
+cd api && npm install && npm run dev
+
+# 3) Client — http://localhost:5173 (Vite proxies /api → :3000)
 cd client && npm install && npm run dev
+
+# 4) Smoke test (needs the API running)
+cd .. && bash tests/smoke.sh
 ```
 
-Prototype 1 is a scaffold: pages and routes are placeholders mapped to user
-stories. `/stylists` and `/learn` serve seed data from the API; everything else
-returns `501 Not implemented` (see [docs/TASKS.md](docs/TASKS.md) for T-01–T-61).
+## Deployment
 
-**Team:** Analyst — Penny Hall · Client — Jahmal Hutson · Builder — Christian Hernandez
+```bash
+# API → Lambda (needs AWS credentials configured + serverless v3)
+cd api
+export SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=…
+npx serverless@3 deploy            # prints the API Gateway endpoint
+
+# Frontend → Amplify
+#   Console: New app → Host web app → connect this GitHub repo (amplify.yml
+#   auto-detected, appRoot=client). Set env var VITE_API_URL=<endpoint>.
+#   Add an SPA rewrite rule: source </^[^.]+$|\.(?!(css|js|svg|png|ico|json|map)$)([^.]+$)/>
+#   → target /index.html → type 200 (rewrite).
+```
+
+## Demo accounts
+
+Sign in at `/signin` with any email — the 6-digit code is shown on-screen
+(prototype delivery). Seeded accounts:
+
+| Email | Role | Notes |
+| --- | --- | --- |
+| `jordan@hairsafe-demo.com` | customer | saved stylists, appointments, reviews |
+| `maya@hairsafe-demo.com` | stylist | Maya Lin Studio profile + portfolio |
+
+The nav's **Guest / Customer / Stylist** buttons are demo-only role previews
+(per the spec); real sign-in is the email-code flow.
+
+## Known issues / incomplete
+
+- **Email delivery is simulated** — the one-time code is returned in the API
+  response and shown on the verify page (no SMTP wired). Swap in Supabase Auth
+  `signInWithOtp` or an SMTP provider for production.
+- **Portfolio photos are SVG placeholders** — real photos come from stylist
+  uploads once Supabase Storage is wired (`POST /api/stylists/:id/portfolio`
+  remains a 501 stub).
+- **Google Calendar** — "Add to Google Calendar" opens a prefilled event link;
+  OAuth sync is not implemented.
+- **Rating monitor** — `GET /api/stylists/monitor` reports who *would* be
+  warned/locked; automatic enforcement isn't scheduled.
+- Payments intentionally out of scope — booking happens on the stylist's own site.
+
+## Docs
+
+`docs/PRD.md` · `docs/SITE_MAP.md` · `docs/TASKS.md` · `docs/WORKSPACE_RULES.md`

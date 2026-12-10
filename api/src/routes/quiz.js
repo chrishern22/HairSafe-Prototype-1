@@ -7,6 +7,8 @@ const r = Router();
 r.use(requireDb);
 
 const HEAT = ['never', 'sometimes', 'often'];
+const BREAKAGE = ['none', 'some', 'a lot'];     // Level 3 US-01
+const CONDITIONER = ['never', 'sometimes', 'often'];
 const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
 // POST /api/quiz-results
@@ -25,6 +27,10 @@ r.post('/', async (req, res) => {
     if (!isUuid(b.hair_type_id || '')) errors.push('hair_type_id must be a valid uuid');
     if (!HEAT.includes(b.heat_styling_frequency))
       errors.push(`heat_styling_frequency must be one of ${HEAT.join(', ')}`);
+    if (b.breakage_level != null && !BREAKAGE.includes(b.breakage_level))
+      errors.push(`breakage_level must be one of ${BREAKAGE.join(', ')}`);
+    if (b.conditioner_use != null && !CONDITIONER.includes(b.conditioner_use))
+      errors.push(`conditioner_use must be one of ${CONDITIONER.join(', ')}`);
     if (errors.length) return res.status(400).json({ message: 'Invalid quiz result', errors });
 
     const { data: user, error: ue } = await supabase
@@ -37,6 +43,8 @@ r.post('/', async (req, res) => {
         user_id: b.user_id,
         hair_type_id: b.hair_type_id,
         heat_styling_frequency: b.heat_styling_frequency,
+        breakage_level: b.breakage_level || null,
+        conditioner_use: b.conditioner_use || null,
         answers: b.answers,
       })
       .select()

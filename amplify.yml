@@ -1,0 +1,21 @@
+# AWS Amplify build spec — builds the Vite client from client/.
+# Set VITE_API_URL in the Amplify console (App settings → Environment
+# variables) to the Lambda/API Gateway endpoint from `serverless deploy`.
+version: 1
+applications:
+  - appRoot: client
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - npm ci
+        build:
+          commands:
+            - npm run build
+      artifacts:
+        baseDirectory: dist
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - node_modules/**/*

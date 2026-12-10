@@ -65,15 +65,19 @@ export function AppProvider({ children }) {
     } catch (e) { setApiError(e.message); }
   };
 
-  const login = async ({ email, password, role: want }) => {
-    const { user: u } = await post('/users/login', { email, password, role: want });
+  const login = async ({ email, role: want }) => {
+    const { user: u } = await post('/users/login', { email, role: want });
     setUser(u); setRole(u.role); setDeleted(false); setApiError(null);
     loadUserData(u);
     return u;
   };
 
-  const signup = async (payload) => {
-    const { user: u } = await post('/users', payload);
+  // US-15 — email + one-time-code sign-in (no passwords).
+  const requestCode = ({ email, role }) =>
+    post('/auth/request-code', { email, role });
+
+  const verifyCode = async ({ email, code }) => {
+    const { user: u } = await post('/auth/verify-code', { email, code });
     setUser(u); setRole(u.role); setDeleted(false); setApiError(null);
     loadUserData(u);
     return u;
@@ -101,6 +105,8 @@ export function AppProvider({ children }) {
           answers: derived.answers,
           hair_type_id: ids.hairTypeId,
           heat_styling_frequency: ids.heatFreq,
+          breakage_level: derived.breakageLevel || undefined,      // Level 3 US-01
+          conditioner_use: derived.conditionerUse || undefined,
           hair_issue_ids: ids.issueIds,
           specialization_ids: ids.specIds,
         });
@@ -149,6 +155,7 @@ export function AppProvider({ children }) {
   const updateAccount = async (fields) => {
     const { user: u } = await patch(`/users/${user.id}`, {
       display_name: fields.displayName, email: fields.email, zip_code: fields.zip,
+      phone_number: fields.phone,
     });
     setUser(u);
   };
@@ -165,7 +172,7 @@ export function AppProvider({ children }) {
   const value = useMemo(() => ({
     role, user, loggedIn: role !== 'guest', deleted, reference, apiError,
     savedStylistIds, quiz, appointments, myReviews,
-    loginAs, login, signup, logout, toggleSave, saveQuiz, addAppointment,
+    loginAs, login, requestCode, verifyCode, logout, toggleSave, saveQuiz, addAppointment,
     toggleReminder, markInCalendar, addReview, updateAccount, deleteAccount,
   }), [role, user, deleted, reference, apiError, savedStylistIds, quiz, appointments, myReviews]);
 

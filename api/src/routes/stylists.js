@@ -10,17 +10,30 @@ const csv = (v) => (v ? String(v).split(',').filter(Boolean) : []);
 
 // GET /api/stylists?mode=all|top3&maxDistance&minPrice&maxPrice&city&dayOfWeek
 //                  &hair_type_id&specialization_ids=a,b&minRating
+//                  &q=<name search>&specialization=<id or name>   (Level 3 US-03/US-14)
 r.get('/', async (req, res) => {
   try {
     const {
       mode = 'all', maxDistance = MILE_LIMIT, minPrice, maxPrice, city,
-      dayOfWeek, hair_type_id, specialization_ids, minRating,
+      dayOfWeek, hair_type_id, specialization_ids, minRating, q, specialization,
     } = req.query;
 
     const all = await fetchStylists();
     const inRange = all.filter((s) => s.distanceMiles == null || s.distanceMiles <= MILE_LIMIT);
 
+    // Name search matches display_name; specialty filter accepts a
+    // specialization id or name and also matches the stylist's custom
+    // "Other" specialization text.
+    const term = (q || '').trim().toLowerCase();
+    const specTerm = (specialization || '').trim().toLowerCase();
     let list = inRange.filter((s) => {
+      if (term && !s.displayName.toLowerCase().includes(term)) return false;
+      if (specTerm) {
+        const hit =
+          s.specializations.some((x) => x.id === specialization || x.name.toLowerCase() === specTerm) ||
+          (s.otherSpecialization || '').toLowerCase() === specTerm;
+        if (!hit) return false;
+      }
       if (s.distanceMiles != null && s.distanceMiles > Number(maxDistance)) return false;
       if (city && s.city.toLowerCase() !== String(city).toLowerCase()) return false;
       if (minPrice && Math.min(...s.services.map((x) => x.price)) < Number(minPrice)) return false;
@@ -112,6 +125,8 @@ r.patch('/:id', async (req, res) => {
       city: b.city,
       zip_code: b.zip,
       booking_url: b.bookingUrl,
+      other_specialization: b.otherSpecialization?.trim() || null,  // US-11 "Other" spec
+      photo_url: b.photoUrl || undefined,
     }).eq('stylist_profile_id', req.params.id);
     if (error) throw error;
 

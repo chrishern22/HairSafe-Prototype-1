@@ -10,6 +10,8 @@ export default function StylistsPage() {
   const { quiz, reference } = useApp();
   const [view, setView] = useState('top3'); // top3 | all
   const [filters, setFilters] = useState({ price: 'any', distance: '75', day: 'any' });
+  const [search, setSearch] = useState('');          // US-14 — search by name
+  const [specialty, setSpecialty] = useState('any'); // US-03 — filter by hair specialty
   const [stylists, setStylists] = useState([]);
   const [meta, setMeta] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -17,6 +19,8 @@ export default function StylistsPage() {
 
   useEffect(() => {
     const params = new URLSearchParams({ mode: view === 'top3' ? 'top3' : 'all', maxDistance: filters.distance });
+    if (search.trim()) params.set('q', search.trim());
+    if (specialty !== 'any') params.set('specialization', specialty);
     if (filters.price === 'lt50') params.set('maxPrice', '50');
     if (filters.price === '50-100') { params.set('minPrice', '50'); params.set('maxPrice', '100'); }
     if (filters.price === 'gt100') params.set('minPrice', '100');
@@ -31,7 +35,7 @@ export default function StylistsPage() {
       .then((d) => { setStylists(d.stylists); setMeta(d.meta); setError(null); })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
-  }, [view, filters, quiz, reference]);
+  }, [view, filters, search, specialty, quiz, reference]);
 
   return (
     <>
@@ -53,6 +57,27 @@ export default function StylistsPage() {
       {!quiz && view === 'top3' && (
         <p className="muted">Sorted by rating — <Link to="/quiz">take the quiz</Link> for matches to your hair type.</p>
       )}
+
+      <div className="card search-bar">
+        <div className="grid-2">
+          <div className="field" style={{ marginBottom: 0 }}>
+            <label htmlFor="sty-search">Search by name</label>
+            <input
+              id="sty-search" type="text" placeholder="e.g. Maya Lin Studio"
+              value={search} onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="field" style={{ marginBottom: 0 }}>
+            <label htmlFor="sty-spec">Hair specialty</label>
+            <select id="sty-spec" value={specialty} onChange={(e) => setSpecialty(e.target.value)}>
+              <option value="any">Any specialty</option>
+              {(reference?.specializations || []).map((s) => (
+                <option key={s.id} value={s.id}>{s.name}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
 
       <FilterBar filters={filters} onChange={setFilters} />
 

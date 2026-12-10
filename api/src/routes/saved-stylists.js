@@ -7,14 +7,25 @@ r.use(requireDb);
 
 const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
-// GET /api/saved-stylists?user_id= → { stylistIds: [...] }
+// GET /api/saved-stylists?user_id=[&full=1]
+// Default: { stylistIds: [...] }. With full=1, returns complete stylist
+// objects for the Saved Stylists list on the Account page (Level 3 §4c #11).
 r.get('/', async (req, res) => {
   try {
     if (!isUuid(req.query.user_id || '')) return res.status(400).json({ message: 'user_id query param required' });
     const { data, error } = await supabase
       .from('savedstylist').select('stylist_profile_id, saved_at').eq('user_id', req.query.user_id);
     if (error) throw error;
-    res.json({ stylistIds: (data || []).map((x) => x.stylist_profile_id) });
+    const ids = (data || []).map((x) => x.stylist_profile_id);
+    if (req.query.full === '1' || req.query.full === 'true') {
+      const { fetchStylists } = await import('../lib/stylists.js');
+      const order = new Map(ids.map((id, i) => [id, i]));
+      const stylists = (await fetchStylists())
+        .filter((s) => order.has(s.id))
+        .sort((a, b) => order.get(a.id) - order.get(b.id));
+      return res.json({ stylistIds: ids, stylists });
+    }
+    res.json({ stylistIds: ids });
   } catch (e) { dbError(res, e); }
 });
 

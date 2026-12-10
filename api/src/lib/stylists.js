@@ -27,14 +27,15 @@ export async function fetchStylists() {
   if (!profiles?.length) return [];
 
   const ids = profiles.map((p) => p.stylist_profile_id);
-  const [services, avail, specJ, typeJ, reviews] = await Promise.all([
+  const [services, avail, specJ, typeJ, reviews, photos] = await Promise.all([
     supabase.from('service').select('*').in('stylist_profile_id', ids),
     supabase.from('availability').select('*').in('stylist_profile_id', ids),
     supabase.from('stylistspecialization').select('*, specialization(specialization_id, name)').in('stylist_profile_id', ids),
     supabase.from('stylisthairtype').select('*, hairtype(hair_type_id, name)').in('stylist_profile_id', ids),
     supabase.from('review').select('stylist_profile_id, star_rating').in('stylist_profile_id', ids),
+    supabase.from('portfoliophoto').select('stylist_profile_id, image_url').in('stylist_profile_id', ids).order('uploaded_at'),
   ]);
-  for (const r of [services, avail, specJ, typeJ, reviews]) if (r.error) throw r.error;
+  for (const r of [services, avail, specJ, typeJ, reviews, photos]) if (r.error) throw r.error;
 
   const byStylist = (rows, fn) => {
     const m = {};
@@ -52,6 +53,7 @@ export async function fetchStylists() {
   }));
   const specMap = byStylist(specJ.data, (j) => j.specialization);
   const typeMap = byStylist(typeJ.data, (j) => j.hairtype);
+  const photoMap = byStylist(photos.data, (p) => p.image_url);
   const ratingMap = {};
   for (const r of reviews.data || []) {
     const e = (ratingMap[r.stylist_profile_id] ||= { sum: 0, n: 0 });
@@ -73,6 +75,8 @@ export async function fetchStylists() {
       city: p.city,
       zip: p.zip_code,
       bookingUrl: p.booking_url,
+      photoUrl: p.photo_url || null,
+      otherSpecialization: p.other_specialization || null,
       status: p.status,
       distanceMiles: dist,
       specializations: (specMap[p.stylist_profile_id] || [])
@@ -85,6 +89,9 @@ export async function fetchStylists() {
       availability: availMap[p.stylist_profile_id] || [],
       avgRating: rating ? rating.sum / rating.n : 0,
       reviewCount: rating?.n || 0,
+      // First portfolio image — used only by the Home page rotation (Level 3
+      // keeps stylist lists text-only; full portfolio lives on the profile).
+      previewPhoto: (photoMap[p.stylist_profile_id] || [])[0] || null,
     };
   });
 }

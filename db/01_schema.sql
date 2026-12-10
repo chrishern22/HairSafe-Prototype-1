@@ -40,9 +40,9 @@ create table "User" (
   user_id       uuid primary key default gen_random_uuid(),
   display_name  varchar(80) not null,
   email         varchar(160) not null unique,
-  password_hash text not null,
   role          varchar(20) not null check (role in ('customer','stylist','admin')),
   zip_code      varchar(10),                  -- optional; only personal geo data kept
+  phone_number  varchar(20),                  -- optional (Level 3 US-10)
   created_at    timestamptz not null default now()
 );
 
@@ -57,6 +57,8 @@ create table stylistprofile (
   latitude           numeric(9,6),
   longitude          numeric(9,6),
   booking_url        text not null,           -- own site, Instagram, or Linktree
+  photo_url          text,                    -- profile picture (Level 3)
+  other_specialization varchar(120),          -- fill-in "Other" spec (Level 3 US-11)
   status             varchar(20) not null default 'active' check (status in ('active','warned','locked')),
   created_at         timestamptz not null default now(),
   warning_issued_at  timestamptz
@@ -92,6 +94,8 @@ create table quizresult (
   user_id                uuid not null references "User"(user_id) on delete cascade,
   hair_type_id           uuid references hairtype(hair_type_id),
   heat_styling_frequency varchar(20) not null check (heat_styling_frequency in ('never','sometimes','often')),
+  breakage_level         varchar(20) check (breakage_level in ('none','some','a lot')),      -- Level 3 US-01
+  conditioner_use        varchar(20) check (conditioner_use in ('never','sometimes','often')), -- Level 3 US-01
   answers                jsonb not null default '{}',  -- all 15 answers
   taken_at               timestamptz not null default now()
 );
@@ -191,6 +195,20 @@ create table producthairissue (
   hair_issue_id uuid not null references hairissue(hair_issue_id) on delete cascade,
   primary key (product_id, hair_issue_id)
 );
+
+-- ---------- Email one-time-code sign-in (Level 3 US-15) ----------
+-- Helper table, not an ERD entity: one active 6-digit code per email,
+-- 10-minute expiry, single use.
+create table signincode (
+  signin_code_id uuid primary key default gen_random_uuid(),
+  email          varchar(160) not null,
+  requested_role varchar(20) not null check (requested_role in ('customer','stylist')),
+  code_hash      text not null,               -- sha256 of the 6-digit code
+  expires_at     timestamptz not null,
+  used_at        timestamptz,
+  created_at     timestamptz not null default now()
+);
+create index signincode_email_idx on signincode (email, created_at desc);
 
 -- ---------- Service-role access (API uses the service-role key) ----------
 grant usage on schema public to service_role;

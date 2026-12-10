@@ -25,7 +25,7 @@ export default function StylistDashboardPage() {
     get(`/stylists/${user.stylistProfileId}`).then((s) => {
       setBase(s);
       setStatus(s.status);
-      setF({ displayName: s.displayName, bio: s.bio || '', license: s.licenseNumber, city: s.city, zip: s.zip, bookingUrl: s.bookingUrl });
+      setF({ displayName: s.displayName, bio: s.bio || '', license: s.licenseNumber, city: s.city, zip: s.zip, bookingUrl: s.bookingUrl, otherSpec: s.otherSpecialization || '' });
       setSpecs(s.specializations.map((x) => x.id));
       setServices(s.services.map((x) => ({ ...x })));
       setPhotos(Object.fromEntries((s.portfolio || []).map((g) => [g.specialization.id, g.photos.join('\n')])));
@@ -67,6 +67,7 @@ export default function StylistDashboardPage() {
       await patch(`/stylists/${base.id}`, {
         displayName: f.displayName, bio: f.bio, licenseNumber: f.license,
         city: f.city, zip: f.zip, bookingUrl: f.bookingUrl,
+        otherSpecialization: f.otherSpec || undefined,
         specializationIds: specs,
         services: services.map((s) => ({ name: s.name, description: s.description, price: s.price })),
         availability: DAYS.filter((d) => avail[d].on).map((d) => ({ day: d, start: avail[d].start, end: avail[d].end })),
@@ -134,6 +135,15 @@ export default function StylistDashboardPage() {
             <input type="checkbox" checked={specs.includes(s.id)} onChange={() => toggleSpec(s.id)} /> {s.name}
           </label>
         ))}
+        <div className="option" style={{ alignItems: 'center', gap: '0.6rem' }}>
+          <label htmlFor="other-spec" style={{ marginBottom: 0, color: 'var(--champagne)' }}>Other:</label>
+          <input
+            id="other-spec" type="text" style={{ flex: 1 }}
+            placeholder="Type a specialization that isn't listed"
+            value={f.otherSpec} onChange={(e) => setF({ ...f, otherSpec: e.target.value })}
+          />
+        </div>
+        <p className="hint">Shown on your profile but not used for matching until an administrator adds it to the list (US-11).</p>
 
         <h2>Services & prices</h2>
         {services.map((s, i) => (

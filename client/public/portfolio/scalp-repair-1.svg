@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="180" viewBox="0 0 300 180">
+  <rect width="300" height="180" rx="8" fill="#151517"/>
+  <rect x="4" y="4" width="292" height="172" rx="6" fill="none" stroke="#c9a24b" stroke-width="1.5" opacity="0.6"/>
+  <path d="M70 34 q 14 20 0 34 q -14 -14 0 -34z" fill="#c9a24b" opacity="0.30"/><path d="M150 42 q 14 20 0 34 q -14 -14 0 -34z" fill="#c9a24b" opacity="0.45"/><path d="M230 50 q 14 20 0 34 q -14 -14 0 -34z" fill="#c9a24b" opacity="0.60"/><path d="M0 110 q 37 -12 75 0 t 75 0 t 75 0 t 75 0" stroke="#c9a24b" stroke-width="3" fill="none" opacity="0.25"/><path d="M0 132 q 37 -12 75 0 t 75 0 t 75 0 t 75 0" stroke="#c9a24b" stroke-width="3" fill="none" opacity="0.35"/><path d="M0 154 q 37 -12 75 0 t 75 0 t 75 0 t 75 0" stroke="#c9a24b" stroke-width="3" fill="none" opacity="0.45"/>
+  <text x="150" y="170" text-anchor="middle" font-family="Georgia,serif" font-size="12" fill="#c9a24b">Scalp &amp; Bond Repair — photo 1 of 5</text>
+</svg>

@@ -74,6 +74,8 @@ paths:
         - { name: minRating, in: query, schema: { type: number } }
         - { name: hair_type_id, in: query, schema: { type: string, format: uuid } }
         - { name: specialization_ids, in: query, schema: { type: string }, description: 'Comma-separated specialization uuids' }
+        - { name: q, in: query, schema: { type: string, example: 'Maya' }, description: 'US-14 — case-insensitive search on stylist display name' }
+        - { name: specialization, in: query, schema: { type: string }, description: 'US-03 — specialty filter: specialization uuid, exact name, or the stylist\'s custom "Other" text' }
       responses:
         '200':
           description: Stylists + meta (including how many were excluded by distance)
@@ -249,6 +251,8 @@ paths:
               user_id: '55555555-0000-0000-0000-000000000002'
               hair_type_id: '11111111-0000-0000-0000-000000000003'
               heat_styling_frequency: sometimes
+              breakage_level: some        # Level 3 US-01
+              conditioner_use: often      # Level 3 US-01
               answers: { q1: curly, q2: medium, q3: medium, q4: normal, q5: some, q6: sometimes, q7: a-little, q8: most-days, q9: 'no', q10: dryness-frizz, q11: sometimes, q12: few-week, q13: occasionally, q14: never, q15: defined-curls }
               hair_issue_ids: ['22222222-0000-0000-0000-000000000003']
               specialization_ids: ['33333333-0000-0000-0000-000000000002']
@@ -395,15 +399,16 @@ paths:
   /api/saved-stylists:
     get:
       tags: [accounts]
-      summary: List a customer's saved stylists (US-07)
+      summary: List a customer's saved stylists (US-16)
       parameters:
         - { name: user_id, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: full, in: query, schema: { type: string, enum: ['1'] }, description: 'Return full stylist objects for the Account page Saved Stylists list' }
       responses:
         '200':
-          description: Saved stylist ids
+          description: Saved stylist ids (+ full stylist objects when full=1)
           content:
             application/json:
-              example: { stylistIds: ['66666666-0000-0000-0000-000000000001'] }
+              example: { stylistIds: ['66666666-0000-0000-0000-000000000001'], stylists: [] }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       tags: [accounts]
@@ -522,7 +527,8 @@ paths:
                 display_name: { type: string }
                 email: { type: string, format: email }
                 zip_code: { type: string, pattern: '^\d{5}$' }
-            example: { display_name: 'Demo Customer', zip_code: '95928' }
+                phone_number: { type: string, description: 'US-10 — optional, never shown to other users' }
+            example: { display_name: 'Demo Customer', zip_code: '95928', phone_number: '(530) 555-0100' }
       responses:
         '200':
           description: Updated user
@@ -544,6 +550,77 @@ paths:
           content:
             application/json:
               example: { deleted: true }
+
+  /api/auth/request-code:
+    post:
+      tags: [auth]
+      summary: 'US-15 — email a 6-digit one-time sign-in code (no password)'
+      description: |
+        Issues a code valid for 10 minutes, single use; only its SHA-256 hash is
+        stored in `signincode`. Email delivery is simulated in the prototype —
+        the response includes `devCode` so the flow is testable without SMTP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+                role: { type: string, enum: [customer, stylist], default: customer }
+            example: { email: 'jordan@hairsafe-demo.com', role: customer }
+      responses:
+        '201':
+          description: Code issued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sent: { type: boolean }
+                  email: { type: string }
+                  expiresInMinutes: { type: integer }
+                  devCode: { type: string, description: 'Dev/demo delivery — the actual 6-digit code' }
+              example: { sent: true, email: 'jordan@hairsafe-demo.com', expiresInMinutes: 10, devCode: '483920' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '503': { $ref: '#/components/responses/NotConfigured' }
+
+  /api/auth/verify-code:
+    post:
+      tags: [auth]
+      summary: 'US-15 — verify the one-time code, create/open the account'
+      description: |
+        First verified sign-in creates the User row (role taken from the code
+        request); stylists also get a starter `stylistprofile` to complete in
+        the dashboard. Returning users keep their stored role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code]
+              properties:
+                email: { type: string, format: email }
+                code: { type: string, pattern: '^\d{6}$' }
+            example: { email: 'jordan@hairsafe-demo.com', code: '483920' }
+      responses:
+        '200':
+          description: Signed in — returns the user (+ stylistProfileId for stylists)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401':
+          description: Missing, expired, or incorrect code
+          content:
+            application/json:
+              example: { message: 'Code expired — request a new one' }
+        '503': { $ref: '#/components/responses/NotConfigured' }
 
 components:
   responses:
@@ -729,6 +806,8 @@ components:
         user_id: { type: string, format: uuid }
         hair_type_id: { type: string, format: uuid }
         heat_styling_frequency: { type: string, enum: [never, sometimes, often] }
+        breakage_level: { type: string, enum: [none, some, 'a lot'], description: 'Level 3 US-01' }
+        conditioner_use: { type: string, enum: [never, sometimes, often], description: 'Level 3 US-01' }
         answers:
           type: object
           description: 'All 15 answers keyed q1…q15'
@@ -770,13 +849,13 @@ components:
         photo_urls: { type: array, items: { type: string, format: uri } }
     UserIn:
       type: object
-      required: [display_name, email, password, role]
+      required: [display_name, email, role]
       properties:
         display_name: { type: string }
         email: { type: string, format: email }
-        password: { type: string, minLength: 8 }
         role: { type: string, enum: [customer, stylist] }
         zip_code: { type: string }
+        phone_number: { type: string }
         license_number: { type: string, pattern: '^CA-COS-\d{6}$' }
         city: { type: string }
         booking_url: { type: string, format: uri }
@@ -788,4 +867,5 @@ components:
         email: { type: string }
         role: { type: string, enum: [customer, stylist, admin] }
         zip: { type: string, nullable: true }
+        phone: { type: string, nullable: true }
         stylistProfileId: { type: string, format: uuid, nullable: true }

@@ -1,0 +1,45 @@
+# HairSafe API → AWS Lambda (Serverless Framework v3)
+#
+# Deploy:
+#   cd api && npm install          # adds serverless-http
+#   npx serverless@3 deploy
+# Secrets come from your shell env (export them from the repo-root .env):
+#   export SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=...
+# The function URL is printed as `endpoint:` after deploy — use it as the
+# frontend's VITE_API_URL when building on Amplify.
+service: hairsafe-api
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: us-west-2                # closest AWS region to Chico, CA
+  memorySize: 512
+  timeout: 15
+  environment:
+    SUPABASE_URL: ${env:SUPABASE_URL}
+    SUPABASE_SERVICE_ROLE_KEY: ${env:SUPABASE_SERVICE_ROLE_KEY}
+    API_KEY: ${env:API_KEY, ''}
+  httpApi:
+    cors: true                     # browser calls from the Amplify domain
+    payload: '2.0'
+
+functions:
+  api:
+    handler: src/lambda.handler
+    events:
+      - httpApi:
+          path: /{proxy+}
+          method: ANY
+      - httpApi:
+          path: /
+          method: ANY
+
+package:
+  patterns:
+    - '!.env'
+    - '!.env.*'
+    - '!openapi.yaml'
+    - '!README.md'
+    - '!serverless.yml'
+
+plugins: []

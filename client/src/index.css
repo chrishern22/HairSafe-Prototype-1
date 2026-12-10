@@ -180,3 +180,108 @@ textarea { min-height: 5rem; }
 .quiz-progress { color: var(--muted); font-size: 0.85rem; margin-bottom: 0.5rem; }
 .quiz-progress .bar { height: 6px; background: var(--charcoal-2); border-radius: 999px; overflow: hidden; margin-top: 0.3rem; }
 .quiz-progress .bar > div { height: 100%; background: var(--gold); }
+
+/* ============================================================
+   Level 3 additions — nav collapse, home carousel, per-page
+   backgrounds, profile avatar, quiz font (§4c annotations)
+   ============================================================ */
+
+/* ---------- nav collapse (mobile) ---------- */
+.nav__burger {
+  display: none; background: none; border: 1px solid var(--border);
+  color: var(--gold); border-radius: 0.4rem; font-size: 1.1rem;
+  padding: 0.2rem 0.6rem; cursor: pointer;
+}
+@media (max-width: 60rem) {
+  .nav__burger { display: block; }
+  .nav__links {
+    display: none; flex-direction: column; align-items: flex-start;
+    width: 100%; padding: 0.5rem 0;
+  }
+  .nav__links--open { display: flex; }
+}
+.nav__signin {
+  border: 1px solid var(--gold); border-radius: 999px;
+  padding: 0.2rem 0.8rem; font-weight: 700;
+}
+
+/* ---------- home hero + rotating stylist pictures ---------- */
+.hero__title { color: var(--champagne); font-size: 1.6rem; margin: 0 0 0.5rem; }
+.hero-carousel { position: relative; height: 190px; margin: 1rem 0 0.25rem; }
+.hero-slide {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 0.4rem;
+  opacity: 0; transition: opacity 0.6s ease; pointer-events: none;
+}
+.hero-slide--on { opacity: 1; pointer-events: auto; }
+.hero-slide img {
+  width: 130px; height: 130px; border-radius: 50%;
+  border: 2px solid var(--gold); object-fit: cover;
+  background: var(--charcoal-2);
+}
+.hero-slide span { color: var(--ivory); font-size: 0.9rem; }
+.hero-dots { position: absolute; bottom: 0; left: 0; right: 0; display: flex; gap: 0.4rem; justify-content: center; }
+.hero-dots button {
+  width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--gold);
+  background: transparent; cursor: pointer; padding: 0;
+}
+.hero-dots button.on { background: var(--gold); }
+
+/* ---------- per-page background designs (black & gold) ---------- */
+.page-bg { min-height: 60vh; background: var(--black); }
+.page-bg--home {
+  background:
+    radial-gradient(600px 300px at 80% -5%, rgba(212, 175, 55, 0.12), transparent 60%),
+    var(--black);
+}
+.page-bg--stylists {
+  background:
+    repeating-linear-gradient(115deg, transparent 0 40px, rgba(212, 175, 55, 0.04) 40px 42px),
+    var(--black);
+}
+.page-bg--quiz {
+  background:
+    radial-gradient(400px 200px at 15% 8%, rgba(212, 175, 55, 0.1), transparent 60%),
+    radial-gradient(400px 200px at 90% 90%, rgba(212, 175, 55, 0.08), transparent 60%),
+    var(--black);
+}
+.page-bg--recommendations {
+  background:
+    linear-gradient(180deg, rgba(212, 175, 55, 0.06), transparent 300px),
+    var(--black);
+}
+.page-bg--learn {
+  background:
+    radial-gradient(circle at 90% 10%, rgba(212, 175, 55, 0.08), transparent 30%),
+    repeating-radial-gradient(circle at 10% 90%, transparent 0 60px, rgba(212, 175, 55, 0.03) 60px 62px),
+    var(--black);
+}
+.page-bg--appointments {
+  background:
+    linear-gradient(90deg, transparent 95%, rgba(212, 175, 55, 0.05) 95%) 0 0 / 60px 60px,
+    linear-gradient(transparent 95%, rgba(212, 175, 55, 0.05) 95%) 0 0 / 60px 60px,
+    var(--black);
+}
+.page-bg--account {
+  background:
+    radial-gradient(500px 250px at 50% 0%, rgba(212, 175, 55, 0.07), transparent 65%),
+    var(--black);
+}
+.page-bg--stylist_dashboard, .page-bg--signin, .page-bg--verify {
+  background:
+    radial-gradient(500px 260px at 85% 15%, rgba(212, 175, 55, 0.1), transparent 60%),
+    var(--black);
+}
+
+/* ---------- quiz font + icons (annotation #2: different font) ---------- */
+.quiz-page { font-family: 'Trebuchet MS', 'Segoe UI', 'Verdana', sans-serif; }
+.quiz-page label { color: var(--ivory); }
+.quiz-icon { font-size: 1.05rem; margin-right: 0.15rem; }
+
+/* ---------- profile page avatar (annotation #5: show a profile picture) ---------- */
+.profile-head { display: flex; align-items: center; gap: 0.9rem; }
+.profile-avatar {
+  width: 76px; height: 76px; border-radius: 50%;
+  border: 2px solid var(--gold); object-fit: cover;
+  background: var(--charcoal-2);
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="180" viewBox="0 0 300 180">
+  <rect width="300" height="180" rx="8" fill="#151517"/>
+  <rect x="4" y="4" width="292" height="172" rx="6" fill="none" stroke="#c9a24b" stroke-width="1.5" opacity="0.6"/>
+  <path d="M55 60 a 26 26 0 1 1 22 26" stroke="#c9a24b" stroke-width="4" fill="none" opacity="0.40"/><circle cx="55" cy="140" r="14" stroke="#c9a24b" stroke-width="3" fill="none" opacity="0.3"/><path d="M120 60 a 26 26 0 1 1 22 26" stroke="#c9a24b" stroke-width="4" fill="none" opacity="0.52"/><circle cx="120" cy="140" r="15" stroke="#c9a24b" stroke-width="3" fill="none" opacity="0.3"/><path d="M185 60 a 26 26 0 1 1 22 26" stroke="#c9a24b" stroke-width="4" fill="none" opacity="0.64"/><circle cx="185" cy="140" r="16" stroke="#c9a24b" stroke-width="3" fill="none" opacity="0.3"/><path d="M250 60 a 26 26 0 1 1 22 26" stroke="#c9a24b" stroke-width="4" fill="none" opacity="0.76"/><circle cx="250" cy="140" r="17" stroke="#c9a24b" stroke-width="3" fill="none" opacity="0.3"/>
+  <text x="150" y="170" text-anchor="middle" font-family="Georgia,serif" font-size="12" fill="#c9a24b">Curly Cut &amp; Shaping — photo 4 of 5</text>
+</svg>

@@ -25,11 +25,11 @@ export default function QuizPage() {
   };
 
   return (
-    <>
+    <div className="quiz-page">
       <h1 className="page-title">Hair Quiz</h1>
       <p className="page-sub">
-        US-01 — 15 questions on hair type, concerns, and styling habits. We never ask about
-        budget or products you already own.
+        US-01 — 15 questions on hair type, breakage, heat and conditioner use, shedding,
+        and styling habits. We never ask about budget or products you already own.
       </p>
       <div className="quiz-progress">
         {answered} of {QUIZ_QUESTIONS.length} answered
@@ -41,7 +41,7 @@ export default function QuizPage() {
             <h2>{section}</h2>
             {QUIZ_QUESTIONS.filter((q) => q.section === section).map((q) => (
               <div className="field" key={q.id}>
-                <label id={`lbl-${q.id}`}>{q.id.replace('q', '')}. {q.text}</label>
+                <label id={`lbl-${q.id}`}><span className="quiz-icon" aria-hidden="true">{q.icon}</span> {q.id.replace('q', '')}. {q.text}</label>
                 <div role="radiogroup" aria-labelledby={`lbl-${q.id}`}>
                   {q.options.map(([value, label]) => (
                     <label className="option" key={value} style={tried && !answers[q.id] ? { borderColor: 'var(--danger)' } : undefined}>
@@ -64,6 +64,6 @@ export default function QuizPage() {
         )}
         <button className="btn" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Get my recommendations'}</button>
       </form>
-    </>
+    </div>
   );
 }

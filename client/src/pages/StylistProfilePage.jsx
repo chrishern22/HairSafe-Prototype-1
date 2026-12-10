@@ -45,15 +45,26 @@ export default function StylistProfilePage() {
   return (
     <>
       <h1 className="page-title">Stylist Profile</h1>
-      <h2 style={{ marginTop: 0 }}>{stylist.displayName}</h2>
-      <p className="muted">
-        {stylist.city}, CA {stylist.zip} · {stylist.distanceMiles ?? '—'} mi away
-      </p>
+      <div className="profile-head">
+        {stylist.photoUrl && <img className="profile-avatar" src={stylist.photoUrl} alt={`${stylist.displayName} profile`} />}
+        <div>
+          <h2 style={{ marginTop: 0 }}>{stylist.displayName}</h2>
+          <p className="muted">
+            {stylist.city}, CA {stylist.zip} · {stylist.distanceMiles ?? '—'} mi away
+          </p>
+        </div>
+      </div>
       <p><StarRating value={rating} count={stylist.reviewCount} /></p>
       <p className="badge badge--license">🪪 License {stylist.licenseNumber}</p>
       {stylist.status === 'warned' && <p className="badge badge--warned">⚠ Rating monitor: warned</p>}
 
-      <div className="card" style={{ marginTop: '0.75rem' }}><p>{stylist.bio}</p></div>
+      <div className="card" style={{ marginTop: '0.75rem' }}>
+        <p>{stylist.bio}</p>
+        <p>
+          {stylist.specializations.map((s) => <span key={s.id} className="tag">{s.name}</span>)}
+          {stylist.otherSpecialization && <span className="tag">{stylist.otherSpecialization}</span>}
+        </p>
+      </div>
 
       <a className="btn" href={stylist.bookingUrl} target="_blank" rel="noreferrer">
         Book on Stylist's Site / Linktree ↗

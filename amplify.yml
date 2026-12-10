@@ -19,3 +19,20 @@ applications:
       cache:
         paths:
           - node_modules/**/*
+
+  # Second Amplify app: hosts the Express API as an Amplify compute (SSR) app.
+  # Connect the same repo with app root `api`. Amplify detects SSR via
+  # deploy-manifest.json at the root of the deployed artifact.
+  - appRoot: api
+    frontend:
+      phases:
+        build:
+          commands:
+            - npm ci --omit=dev
+            - mkdir -p .amplify-hosting/compute/default
+            - cp -r src node_modules package.json .amplify-hosting/compute/default/
+            - cp deploy-manifest.json .amplify-hosting/
+      artifacts:
+        baseDirectory: .amplify-hosting
+        files:
+          - '**/*'

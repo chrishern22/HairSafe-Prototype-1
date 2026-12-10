@@ -85,7 +85,7 @@ export default app;
 
 // Local dev only — Lambda sets AWS_LAMBDA_FUNCTION_NAME and uses
 // src/lambda.js (serverless-http) instead of listening on a port.
-if (!process.env.AWS_LAMBDA_FUNCTION_NAME) {
+if (!process.env.AWS_LAMBDA_FUNCTION_NAME && !process.env.HAIRSAFE_NO_LISTEN) {
   app.listen(PORT, () => {
     console.log(`HairSafe API listening on http://localhost:${PORT}`);
     if (!dbConfigured) {

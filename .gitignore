@@ -33,3 +33,4 @@ npm-debug.log*
 # User-uploaded review photos (US-10) — keep folder via .gitkeep
 api/uploads/*
 !api/uploads/.gitkeep
+.serverless/

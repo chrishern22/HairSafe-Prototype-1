@@ -79,11 +79,5 @@ from (values
        ('22222222-2222-2222-2222-222222222203'::uuid, '55555555-5555-5555-5555-555555555502'::uuid),
        ('22222222-2222-2222-2222-222222222204'::uuid, '55555555-5555-5555-5555-555555555504'::uuid)
      ) as sp(stylist_profile_id, specialization_id)
-cross join generate_series(1, 5) as n(n)
--- curated real photos: knotless-braids 4, scalp-repair 3, rest 5
--- (quality over quantity — all hair-focused shots)
-where n.n <= case sp.specialization_id::text
-       when '55555555-5555-5555-5555-555555555502' then 4
-       when '55555555-5555-5555-5555-555555555505' then 3
-       else 5
-     end;
+cross join generate_series(1, 5) as n(n);
+-- curated real photos: 5 per specialization (hair-focused shots)

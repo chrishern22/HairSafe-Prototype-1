@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="300" height="180" viewBox="0 0 300 180">
-  <rect width="300" height="180" rx="8" fill="#151517"/>
-  <rect x="4" y="4" width="292" height="172" rx="6" fill="none" stroke="#c9a24b" stroke-width="1.5" opacity="0.6"/>
-  <path d="M20 12 Q 40 90 20 168" stroke="#c9a24b" stroke-width="3" fill="none" opacity="0.35"/><path d="M62 12 Q 82 90 62 168" stroke="#c9a24b" stroke-width="3" fill="none" opacity="0.43"/><path d="M104 12 Q 124 90 104 168" stroke="#c9a24b" stroke-width="3" fill="none" opacity="0.51"/><path d="M146 12 Q 166 90 146 168" stroke="#c9a24b" stroke-width="3" fill="none" opacity="0.59"/><path d="M188 12 Q 208 90 188 168" stroke="#c9a24b" stroke-width="3" fill="none" opacity="0.67"/><path d="M230 12 Q 250 90 230 168" stroke="#c9a24b" stroke-width="3" fill="none" opacity="0.75"/><path d="M272 12 Q 292 90 272 168" stroke="#c9a24b" stroke-width="3" fill="none" opacity="0.83"/>
-  <text x="150" y="170" text-anchor="middle" font-family="Georgia,serif" font-size="12" fill="#c9a24b">Silk Press — photo 4 of 5</text>
-</svg>

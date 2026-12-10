@@ -42,23 +42,23 @@ create index if not exists signincode_email_idx on signincode (email, created_at
 grant select, insert, update, delete on signincode to service_role;
 
 -- ---------- Profile pictures for seeded stylists ----------
--- Avatars are static SVGs shipped in client/public/avatars/ (initials on
+-- Avatars are static JPGs shipped in client/public/avatars/ (real headshots
 -- gold). Real stylists replace these via portfolio uploads later.
-update stylistprofile set photo_url = '/avatars/maya.svg'
+update stylistprofile set photo_url = '/avatars/maya.jpg'
   where stylist_profile_id = '22222222-2222-2222-2222-222222222201';
-update stylistprofile set photo_url = '/avatars/elena.svg'
+update stylistprofile set photo_url = '/avatars/elena.jpg'
   where stylist_profile_id = '22222222-2222-2222-2222-222222222202';
-update stylistprofile set photo_url = '/avatars/devon.svg'
+update stylistprofile set photo_url = '/avatars/devon.jpg'
   where stylist_profile_id = '22222222-2222-2222-2222-222222222203';
-update stylistprofile set photo_url = '/avatars/talia.svg'
+update stylistprofile set photo_url = '/avatars/talia.jpg'
   where stylist_profile_id = '22222222-2222-2222-2222-222222222204';
-update stylistprofile set photo_url = '/avatars/camille.svg'
+update stylistprofile set photo_url = '/avatars/camille.jpg'
   where stylist_profile_id = '22222222-2222-2222-2222-222222222205';
 
 -- ---------- Portfolio photos: 5 per specialization (Level 3 §4c #5) ----------
 -- The Level 2 seed pointed every image_url at https://unsplash.com, which
 -- renders as broken images. Replace with real sample images shipped as
--- static SVGs in client/public/portfolio/ (they deploy with the frontend,
+-- static JPGs in client/public/portfolio/ (they deploy with the frontend,
 -- so the URL resolves in local dev and on Amplify).
 delete from portfoliophoto;
 
@@ -71,7 +71,7 @@ select sp.stylist_profile_id, sp.specialization_id,
          when '55555555-5555-5555-5555-555555555503' then 'curly-cut'
          when '55555555-5555-5555-5555-555555555504' then 'balayage'
          else 'scalp-repair'
-       end || '-' || n.n || '.svg'
+       end || '-' || n.n || '.jpg.
 from (values
        ('22222222-2222-2222-2222-222222222201'::uuid, '55555555-5555-5555-5555-555555555501'::uuid),
        ('22222222-2222-2222-2222-222222222201'::uuid, '55555555-5555-5555-5555-555555555505'::uuid),

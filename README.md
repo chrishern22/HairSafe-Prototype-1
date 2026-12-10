@@ -8,14 +8,14 @@ matched hairstyles, top-3 stylists, and products per care step. Stylists manage 
 license-verified profile with photos, services, and a booking/Linktree link.
 **HairSafe never handles payments or stores addresses.**
 
-**Live app:** `<AMPLIFY_URL>` ← paste the public AWS Amplify URL here after deploy
+**Live app:** https://hairsafe-prototype-1.amplify.app — API: https://55ye9fcqoa.execute-api.us-east-2.amazonaws.com (Lambda, us-east-2)
 
 ## Architecture
 
 | Layer | Tech | Where |
 | --- | --- | --- |
 | Frontend | React 19 + Vite (mobile-first, React Router) | `client/` → AWS Amplify |
-| Backend API | Node/Express (`http://localhost:3000` locally) | `api/` → AWS Lambda via Serverless Framework (`api/serverless.yml`) |
+| Backend API | Node/Express (`http://localhost:3000` locally) | `api/` → AWS Lambda + API Gateway via Serverless Framework (`api/serverless.yml`, us-east-2) |
 | Database | Supabase Postgres (live, seeded) | `db/` scripts |
 
 The frontend **never** talks to Supabase directly — every read/write goes through
@@ -74,8 +74,9 @@ npx serverless@3 deploy            # prints the API Gateway endpoint
 # Frontend → Amplify
 #   Console: New app → Host web app → connect this GitHub repo (amplify.yml
 #   auto-detected, appRoot=client). Set env var VITE_API_URL=<endpoint>.
-#   Add an SPA rewrite rule: source </^[^.]+$|\.(?!(css|js|svg|png|ico|json|map)$)([^.]+$)/>
-#   → target /index.html → type 200 (rewrite).
+#   SPA fallback: postbuild copies dist/index.html → dist/404.html (the
+#   curated AWS (new) console lacks rewrite rules; deep links render with a
+#   404 status but full app content).
 ```
 
 ## Demo accounts
@@ -96,9 +97,9 @@ The nav's **Guest / Customer / Stylist** buttons are demo-only role previews
 - **Email delivery is simulated** — the one-time code is returned in the API
   response and shown on the verify page (no SMTP wired). Swap in Supabase Auth
   `signInWithOtp` or an SMTP provider for production.
-- **Portfolio photos are SVG placeholders** — real photos come from stylist
-  uploads once Supabase Storage is wired (`POST /api/stylists/:id/portfolio`
-  remains a 501 stub).
+- **Portfolio photos are curated CC-licensed images** served from
+  `client/public/` — stylist *uploads* remain a 501 stub until Supabase
+  Storage is wired (`POST /api/stylists/:id/portfolio`).
 - **Google Calendar** — "Add to Google Calendar" opens a prefilled event link;
   OAuth sync is not implemented.
 - **Rating monitor** — `GET /api/stylists/monitor` reports who *would* be

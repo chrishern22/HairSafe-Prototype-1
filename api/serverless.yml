@@ -11,8 +11,8 @@ service: hairsafe-api
 
 provider:
   name: aws
-  runtime: nodejs20.x
-  region: us-west-2                # closest AWS region to Chico, CA
+  runtime: nodejs22.x
+  region: us-east-2                # allowed by the org's region-restriction SCP
   memorySize: 512
   timeout: 15
   environment:

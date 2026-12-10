@@ -80,10 +80,9 @@ from (values
        ('22222222-2222-2222-2222-222222222204'::uuid, '55555555-5555-5555-5555-555555555504'::uuid)
      ) as sp(stylist_profile_id, specialization_id)
 cross join generate_series(1, 5) as n(n)
--- curated real photos: silk-press 3, knotless-braids 4, curly-cut 5,
--- balayage 5, scalp-repair 3 (quality over quantity)
+-- curated real photos: knotless-braids 4, scalp-repair 3, rest 5
+-- (quality over quantity — all hair-focused shots)
 where n.n <= case sp.specialization_id::text
-       when '55555555-5555-5555-5555-555555555501' then 3
        when '55555555-5555-5555-5555-555555555502' then 4
        when '55555555-5555-5555-5555-555555555505' then 3
        else 5

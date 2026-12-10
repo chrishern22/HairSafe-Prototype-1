@@ -338,3 +338,22 @@ textarea { min-height: 5rem; }
   text-align: center; margin-top: 2rem; padding-top: 1rem;
   border-top: 1px solid var(--border); font-size: 0.85rem;
 }
+
+/* ---------- quiz: own font + pictures (Level 3 §4c) ---------- */
+.quiz-page { font-family: 'Jost', 'Futura', 'Trebuchet MS', sans-serif; }
+.quiz-page h1, .quiz-page h2 { font-family: inherit; letter-spacing: 0.04em; }
+
+.quiz-section__head { display: flex; align-items: center; gap: 0.9rem; margin-top: 0.6rem; }
+.quiz-section__img {
+  width: 74px; height: 74px; border-radius: 0.8rem; object-fit: cover;
+  border: 1px solid var(--gold);
+}
+
+.quiz-opts--img { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.6rem; }
+.option--img { flex-direction: column; align-items: stretch; text-align: center; padding: 0.5rem; }
+.option--img input { align-self: center; }
+.option__pic {
+  width: 100%; height: 110px; object-fit: cover;
+  border-radius: 0.5rem; border: 1px solid var(--border);
+}
+.option--img:has(input:checked) .option__pic { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }

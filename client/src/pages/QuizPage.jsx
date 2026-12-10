@@ -4,6 +4,12 @@ import { QUIZ_QUESTIONS, deriveQuiz } from '../data/quiz.js';
 import { useApp } from '../context/AppContext.jsx';
 
 const SECTIONS = [...new Set(QUIZ_QUESTIONS.map((q) => q.section))];
+const SECTION_IMGS = {
+  'Hair type': '/portfolio/silk-press-2.jpg',
+  'Texture': '/portfolio/curly-cut-1.jpg',
+  'Hair concerns': '/portfolio/scalp-repair-1.jpg',
+  'Styling habits': '/portfolio/knotless-braids-2.jpg',
+};
 
 export default function QuizPage() {
   const [answers, setAnswers] = useState({});
@@ -37,20 +43,25 @@ export default function QuizPage() {
       </div>
       <form onSubmit={submit} noValidate>
         {SECTIONS.map((section) => (
-          <section key={section}>
-            <h2>{section}</h2>
+          <section key={section} className="quiz-section">
+            <div className="quiz-section__head">
+              <h2>{section}</h2>
+              {SECTION_IMGS[section] && <img src={SECTION_IMGS[section]} alt="" className="quiz-section__img" />}
+            </div>
             {QUIZ_QUESTIONS.filter((q) => q.section === section).map((q) => (
               <div className="field" key={q.id}>
                 <label id={`lbl-${q.id}`}><span className="quiz-icon" aria-hidden="true">{q.icon}</span> {q.id.replace('q', '')}. {q.text}</label>
-                <div role="radiogroup" aria-labelledby={`lbl-${q.id}`}>
+                <div role="radiogroup" aria-labelledby={`lbl-${q.id}`}
+                  className={q.optionImgs ? 'quiz-opts--img' : undefined}>
                   {q.options.map(([value, label]) => (
-                    <label className="option" key={value} style={tried && !answers[q.id] ? { borderColor: 'var(--danger)' } : undefined}>
+                    <label className={`option ${q.optionImgs ? 'option--img' : ''}`} key={value} style={tried && !answers[q.id] ? { borderColor: 'var(--danger)' } : undefined}>
                       <input
                         type="radio" name={q.id} value={value}
                         checked={answers[q.id] === value}
                         onChange={() => setAnswers({ ...answers, [q.id]: value })}
                       />
-                      {label}
+                      {q.optionImgs?.[value] && <img className="option__pic" src={q.optionImgs[value]} alt="" />}
+                      <span>{label}</span>
                     </label>
                   ))}
                 </div>

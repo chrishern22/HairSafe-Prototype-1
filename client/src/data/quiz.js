@@ -5,7 +5,9 @@
 // QuizResult columns breakage_level and conditioner_use.
 export const QUIZ_QUESTIONS = [
   { id: 'q1', icon: '💇', section: 'Hair type', text: 'When your hair air-dries with no product, what does it look like?', options: [
-    ['straight', 'Pin straight, no bend'], ['wavy', 'Loose S-shaped waves'], ['curly', 'Defined ringlets or spirals'], ['coily', 'Tight coils or zig-zag pattern']], map: 'hairType' },
+    ['straight', 'Pin straight, no bend'], ['wavy', 'Loose S-shaped waves'], ['curly', 'Defined ringlets or spirals'], ['coily', 'Tight coils or zig-zag pattern']], map: 'hairType',
+    // §4c annotation — pictures on the quiz
+    optionImgs: { straight: '/portfolio/silk-press-4.jpg', wavy: '/portfolio/curly-cut-2.jpg', curly: '/portfolio/curly-cut-3.jpg', coily: '/portfolio/curly-cut-1.jpg' } },
   { id: 'q2', icon: '✂️', section: 'Hair type', text: 'How much breakage do you see (snapped hairs, split ends)?', options: [
     ['none', 'None — my ends look healthy'], ['some', 'Some — a few split ends or short pieces'], ['a lot', 'A lot — constant breakage']], map: 'breakageLevel' },
   { id: 'q3', icon: '🔥', section: 'Hair type', text: 'How often do you use heat tools (flat iron, blow dryer, curling wand)?', options: [
